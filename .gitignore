@@ -1,4 +1,4 @@
-build/.work/
-build/plates/
-.build_*.html
+public/build/.work/
+public/build/plates/
+public/.build_*.html
 .DS_Store
