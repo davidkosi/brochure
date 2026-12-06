@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  KOSISTUDIO · A3 → A4 bi-fold · press build
-#  brochure.html + spot_uv_mask.html  →  PDF/X-4 (FOGRA39 / ISO Coated v2 300 %)
+#  brochure.html (SL · EN · HR) + spot_uv_mask.html  →  PDF/X-4 (FOGRA39 / ISO Coated v2 300 %)
 #  + Ghostscript FOGRA39 normalisation, ink-coverage check, TAC check, tiffsep plates
 #
 #  Requires: WeasyPrint ≥ 69 (tested 70.0), Ghostscript ≥ 10, Python 3 + Pillow (ImageCms),
@@ -67,21 +67,43 @@ for p in sorted(glob.glob('assets/*.png')):
 PY
 
 # -----------------------------------------------------------------------------
-say "3/7  Build copies of the HTML pointing to the CMYK images and the profile in use"
-for f in brochure spot_uv_mask; do
-  sed -e "s#\./assets/\(asset[0-9][a-z0-9_]*\)\.png#./$WORK/assets/\1.jpg#g" \
-      -e "s#\./icc/ISOcoated_v2_300_eci\.icc#./$PROFILE#g" -e "/fonts\.googleapis\.com\|fonts\.gstatic\.com/d" \
-      -e "s#marks: crop cross;#marks: none;#" "$f.html" > ".build_$f.html"
-done
+say "3/7  Build copies per language (SL · EN · HR) with CMYK images and the profile in use"
+# brochure.html carries all three languages in <script id="i18n">; WeasyPrint runs no JS, so each
+# language is baked into its own static copy here.
+python3 - "$WORK" "$PROFILE" <<'PY'
+import json, re, sys
+work, prof = sys.argv[1:3]
+src = open('brochure.html', encoding='utf-8').read()
+m = re.search(r'<script type="application/json" id="i18n">(.*?)</script>', src, re.S)
+D = json.loads(m.group(1)) if m else {'sl': {}}
+def prep(s):
+    s = re.sub(r'\./assets/(asset\d[a-z0-9_]*)\.png', f'./{work}/assets/\\1.jpg', s)
+    s = s.replace('./icc/ISOcoated_v2_300_eci.icc', './' + prof)
+    s = re.sub(r'^.*(fonts\.googleapis\.com|fonts\.gstatic\.com).*\n', '', s, flags=re.M)
+    return s.replace('marks: crop cross;', 'marks: none;')
+for l in ('sl', 'en', 'hr'):
+    s, miss = src, 0
+    for k, v in D.get(l, {}).items():
+        s, n = re.subn(r'(<(p|h1|h2)\b[^>]*\bdata-edit="' + re.escape(k) + r'"[^>]*>)(.*?)(</\2>)',
+                       lambda mm: mm.group(1) + v + mm.group(4), s, count=1, flags=re.S)
+        miss += n == 0
+    s = re.sub(r'<html lang="[^"]*"', f'<html lang="{l}"', s, count=1)
+    open(f'.build_brochure_{l}.html', 'w', encoding='utf-8').write(prep(s))
+    print(f'  {l}: {len(D.get(l, {}))} texts' + (f', {miss} not found' if miss else ''))
+open('.build_spot_uv_mask.html', 'w', encoding='utf-8').write(prep(open('spot_uv_mask.html', encoding='utf-8').read()))
+PY
+LANGS="sl en hr"
+up() { echo "$1" | tr '[:lower:]' '[:upper:]'; }
 
 # -----------------------------------------------------------------------------
 say "4/7  WeasyPrint → PDF/X-4"
-weasyprint --pdf-variant pdf/x-4 .build_brochure.html     "$WORK/brochure_raw.pdf"     2>&1 | grep -v -i "harfbuzz" || true
+for l in $LANGS; do
+  weasyprint --pdf-variant pdf/x-4 ".build_brochure_$l.html" "$WORK/brochure_${l}_raw.pdf" 2>&1 | grep -v -i "harfbuzz" || true
+done
 weasyprint --pdf-variant pdf/x-4 .build_spot_uv_mask.html "$WORK/spot_uv_mask_raw.pdf" 2>&1 | grep -v -i "harfbuzz" || true
 # PrinceXML alternative (Prince 15+, device-cmyk() supported natively):
-# prince --pdf-profile="PDF/X-4" --pdf-output-intent="$PROFILE" .build_brochure.html     -o "$WORK/brochure_raw.pdf"
-# prince --pdf-profile="PDF/X-4" --pdf-output-intent="$PROFILE" .build_spot_uv_mask.html -o "$WORK/spot_uv_mask_raw.pdf"
-rm -f .build_brochure.html .build_spot_uv_mask.html
+# prince --pdf-profile="PDF/X-4" --pdf-output-intent="$PROFILE" .build_brochure_sl.html -o "$WORK/brochure_sl_raw.pdf"
+rm -f .build_brochure_*.html .build_spot_uv_mask.html
 
 # -----------------------------------------------------------------------------
 say "5/7  Press marks outside the bleed (crop, registration, fold) in 4-colour registration"
@@ -125,32 +147,36 @@ PY
     cp "$1" "$2"
   fi
 }
-add_marks "$WORK/brochure_raw.pdf"     "$OUT/KOSISTUDIO_brochure_A3_PDFX4.pdf"
+for l in $LANGS; do add_marks "$WORK/brochure_${l}_raw.pdf" "$OUT/KOSISTUDIO_brochure_A3_$(up $l)_PDFX4.pdf"; done
 add_marks "$WORK/spot_uv_mask_raw.pdf" "$OUT/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf"
 
 # -----------------------------------------------------------------------------
-say "6/7  Ghostscript: FOGRA39 normalised copy + ink coverage"
+say "6/7  Ghostscript: FOGRA39 normalised copies + ink coverage"
 GS_CMYK=(-dNOPAUSE -dBATCH -dQUIET -sDEVICE=pdfwrite -dCompatibilityLevel=1.6 -dPDFSETTINGS=/prepress
          -sColorConversionStrategy=CMYK -sProcessColorModel=DeviceCMYK -sOutputICCProfile="$PROFILE"
          -dRenderIntent=1 -dAutoRotatePages=/None -dDownsampleColorImages=false -dDownsampleGrayImages=false
          -dEncodeColorImages=true -dAutoFilterColorImages=false -sColorImageFilter=FlateEncode)
-gs "${GS_CMYK[@]}" -o "$OUT/KOSISTUDIO_brochure_A3_FOGRA39_gs.pdf" "$OUT/KOSISTUDIO_brochure_A3_PDFX4.pdf"
-echo "  ink coverage per page (C M Y K, fraction of page area):"
-gs -q -dNOPAUSE -dBATCH -sDEVICE=inkcov -o - "$OUT/KOSISTUDIO_brochure_A3_PDFX4.pdf" | sed 's/^/    brochure  /'
-gs -q -dNOPAUSE -dBATCH -sDEVICE=inkcov -o - "$OUT/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf" | sed 's/^/    spot UV   /'
+for l in $LANGS; do
+  L=$(up $l); F="$OUT/KOSISTUDIO_brochure_A3_${L}_PDFX4.pdf"
+  gs "${GS_CMYK[@]}" -o "$OUT/KOSISTUDIO_brochure_A3_${L}_FOGRA39_gs.pdf" "$F"
+  gs -q -dNOPAUSE -dBATCH -sDEVICE=inkcov -o - "$F" | sed "s/^/    $L  /"
+done
+gs -q -dNOPAUSE -dBATCH -sDEVICE=inkcov -o - "$OUT/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf" | sed 's/^/    UV  /'
 
 # -----------------------------------------------------------------------------
 say "7/7  Separations (tiffsep, ${DPI} dpi) + TAC check"
-gs -q -dNOPAUSE -dBATCH -sDEVICE=tiffsep -r"$DPI" -o "$PLATES/brochure_p%d.tif"     "$OUT/KOSISTUDIO_brochure_A3_PDFX4.pdf"
+for l in $LANGS; do
+  gs -q -dNOPAUSE -dBATCH -sDEVICE=tiffsep -r"$DPI" -o "$PLATES/brochure_${l}_p%d.tif" "$OUT/KOSISTUDIO_brochure_A3_$(up $l)_PDFX4.pdf"
+done
 gs -q -dNOPAUSE -dBATCH -sDEVICE=tiffsep -r"$DPI" -o "$PLATES/spot_uv_mask_p%d.tif" "$OUT/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf"
 python3 - "$PLATES" "$TAC_LIMIT" "$DPI" <<'PY'
-import sys, glob, re
+import sys, glob
 from PIL import Image
 d, lim, dpi = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
 cut = round(7.6 * dpi / 25.4)   # skip the slug: media is trim + 10 mm, bleed is trim + 3 mm, marks start at 3 mm
 try: import numpy as np
 except ImportError: print('  numpy not installed: TAC check skipped (plates are written)'); sys.exit()
-for comp in sorted(glob.glob(f'{d}/brochure_p*.tif')):
+for comp in sorted(glob.glob(f'{d}/brochure_*_p*.tif')):
     if '(' in comp: continue
     base = comp[:-4]; tot = None
     for ink in ('Cyan', 'Magenta', 'Yellow', 'Black'):
@@ -160,13 +186,13 @@ for comp in sorted(glob.glob(f'{d}/brochure_p*.tif')):
     print(f'  {base.split("/")[-1]} (inside bleed): max TAC {tac.max():.0f} % · area over {lim:.0f} %: {(tac > lim + 2).mean()*100:.2f} %')
 PY
 
-cat <<EOF
+cat <<DONE
 
 ✔ Done.
-  Send to the printer:
-    $OUT/KOSISTUDIO_brochure_A3_PDFX4.pdf        PDF/X-4, DeviceCMYK, output intent $(basename "$PROFILE")
-    $OUT/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf    spot UV plate, 100 % K = varnish
+  Send to the printer (one file per language):
+    $OUT/KOSISTUDIO_brochure_A3_SL_PDFX4.pdf, _EN_, _HR_   PDF/X-4, DeviceCMYK, output intent $(basename "$PROFILE")
+    $OUT/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf                spot UV plate (same for all languages), 100 % K = varnish
   Also written:
-    $OUT/KOSISTUDIO_brochure_A3_FOGRA39_gs.pdf   Ghostscript-normalised CMYK copy (for printers who refuse PDF/X-4)
-    $PLATES/                                      Cyan / Magenta / Yellow / Black separations per page
-EOF
+    $OUT/*_FOGRA39_gs.pdf   Ghostscript-normalised CMYK copies (for printers who refuse PDF/X-4)
+    $PLATES/                Cyan / Magenta / Yellow / Black separations per page
+DONE

@@ -167,7 +167,9 @@ p { margin: 0; }
 
 @media screen {
   .tsep { width: 1px; height: 24px; background: rgba(255,255,255,.22); margin: 0 4px; }
-  .tnote { font-size: 12px; color: #B8D4E8; margin-left: 4px; max-width: 300px; line-height: 1.3; }
+  .tnote { position: absolute; left: 10px; top: 100%; margin-top: 6px; font-size: 12px; color: #B8D4E8; line-height: 1.3; background: rgba(20,22,28,.92); padding: 6px 10px; border-radius: 8px; max-width: 520px; }
+  .tnote:empty { display: none; }
+  .toolbar button { padding: 7px 9px !important; font-size: 12.5px; }
   html.editing [data-edit] { outline: .3mm dashed rgba(26,95,168,.65); outline-offset: .8mm; cursor: text; }
   html.editing [data-edit]:focus { outline: .5mm solid #1A5FA8; background: rgba(102,191,239,.16); }
   /* 3D preview */
@@ -193,7 +195,35 @@ p { margin: 0; }
   .v3-bar input[type=range] { width: 160px; accent-color: #1A5FA8; }
   .v3-hint { margin: 0; padding: 0 12px 12px; text-align: center; color: #9aa3b5; font: 12px/1.4 "Plus Jakarta Sans", sans-serif; background: rgba(20,22,28,.94); }
 }
-@media print { #v3d, .toolbar { display: none !important; } }
+@media screen {
+  .lang { display: inline-flex; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; overflow: hidden; }
+  .toolbar .lang button { border: 0; border-radius: 0; min-width: 40px; }
+  .toolbar button.pri { background: #1A5FA8; border-color: #1A5FA8; }
+  #expDlg { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8,10,14,.6); font-family: "Plus Jakarta Sans", sans-serif; }
+  #expDlg[hidden] { display: none; }
+  .xbox { background: #fff; color: #111; border-radius: 14px; max-width: 560px; width: 100%; padding: 22px 24px; max-height: 92vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .xbox h2 { margin: 0 0 14px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: #0C1B3A; }
+  .xbox h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .xbox p { font-size: 14px; line-height: 1.5; color: #3A475E; margin: 0 0 10px; }
+  .xsec { border-top: 1px solid #e6e2da; padding: 14px 0 6px; }
+  .xacts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .xbtn { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border-radius: 9px; border: 1px solid #cfd6e2; background: #f6f2ea; color: #0C1B3A; font: 600 14px/1 "Plus Jakarta Sans", sans-serif; text-decoration: none; cursor: pointer; }
+  .xbtn.pri { background: #1A5FA8; border-color: #1A5FA8; color: #fff; }
+  .xbtn:focus-visible { outline: 2px solid #1A5FA8; outline-offset: 2px; }
+  .xnote { font-size: 13px !important; color: #64708a !important; }
+}
+@media print {
+  #v3d, .toolbar, #expDlg { display: none !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html.print-a3 .spread { overflow: hidden; }
+  html.print-a4 .spread-src { display: none !important; }
+  html.print-a4 #reading { display: block !important; }
+  html.print-a4 .rwrap { position: relative; width: 210mm; height: 297mm; overflow: hidden; page-break-after: always; break-after: page; }
+  html.print-a4 .rwrap:last-child { page-break-after: auto; break-after: auto; }
+  html.print-a4 .rlabel { display: none; }
+  html.print-a4 .rpage { position: relative; width: 210mm; height: 297mm; overflow: hidden; }
+  html.print-a4 .rpage .spread { position: absolute; top: 0; margin: 0; overflow: hidden; page-break-after: auto; break-after: auto; }
+}
 </style>
 </head>
 
@@ -202,10 +232,12 @@ p { margin: 0; }
 <!-- ============== SCREEN TOOLBAR (never printed) ============== -->
 <nav class="toolbar no-print" aria-label="Orodja za pregled">
   <b>KOSISTUDIO</b>
+  <span class="lang" role="group" aria-label="Jezik"><button type="button" data-lang="sl" aria-pressed="true">SL</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="hr" aria-pressed="false">HR</button></span>
   <button type="button" id="editBtn" aria-pressed="false">Uredi besedilo</button>
   <button type="button" id="saveBtn">Shrani HTML</button>
   <button type="button" id="resetBtn">Ponastavi</button>
   <span class="tsep"></span>
+  <button type="button" id="expBtn" class="pri">Izvozi PDF</button>
   <button type="button" id="open3d">3D predogled</button>
   <button type="button" data-toggle="view-reading" aria-pressed="false">Strani A4 po vrsti</button>
   <button type="button" data-toggle="show-guides" aria-pressed="false">Porezava 3 mm</button>
@@ -358,6 +390,26 @@ p { margin: 0; }
   <p class="v3-hint">Povlecite za vrtenje, kolešček za povečavo, Esc za zapiranje.</p>
 </div>
 
+<!-- ============== PDF EXPORT (screen only) ============== -->
+<div id="expDlg" class="no-print" role="dialog" aria-modal="true" aria-labelledby="expT" hidden>
+  <div class="xbox">
+    <h2 id="expT">Izvozi PDF · <span id="expLang">SL</span></h2>
+    <div class="xsec">
+      <h3>Za tiskarno</h3>
+      <p>A3 razprtiji, porezava 3&nbsp;mm, oznake za rez, CMYK (PDF/X-4). Zadnja objavljena različica iz repozitorija, brez neshranjenih sprememb v tem brskalniku.</p>
+      <div class="xacts"><a id="xPress" class="xbtn pri" href="#" download>Tiskarski PDF</a><a id="xUv" class="xbtn" href="./build/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf" download>UV maska</a></div>
+    </div>
+    <div class="xsec">
+      <h3>Za e-pošto in ogled</h3>
+      <p>Iz brskalnika, z vašimi trenutnimi popravki. Odpre se okno za tiskanje: izberite »Shrani kot PDF«, robove »Brez« in vklopite »Grafike ozadja«. Barve so RGB, brez porezave, zato ta PDF ni za tisk.</p>
+      <div class="xacts"><button type="button" class="xbtn" id="xA4">Strani A4 po vrsti</button><button type="button" class="xbtn" id="xA3">Razprtiji A3</button></div>
+    </div>
+    <p class="xnote">Za tiskarski PDF s popravki: Shrani HTML, zamenjajte public/brochure.html in zaženite build_print_pdf.sh. Zgradi vse tri jezike.</p>
+    <div class="xacts" style="justify-content:flex-end"><button type="button" class="xbtn" id="xClose">Zapri</button></div>
+  </div>
+</div>
+
+<script type="application/json" id="i18n">{"sl": {"p4-cap": "LED poster · 64 × 192 cm", "p4-eyebrow": "Kako gre", "p4-head": "Trije koraki in vaš zaslon sveti.", "s1-t": "Pošljete tloris ali mere", "s1-d": "Kje in kdaj je dogodek ter koliko prostora imate. Dovolj je fotografija skice.", "s2-t": "V 24 urah dobite predogled", "s2-d": "Vidite, kako bo stojnica videti z vašo znamko, in dobite fiksno ceno. Brez presenečenj na računu.", "s3-t": "Vse ostalo uredimo mi", "s3-d": "Pripeljemo, postavimo, nastavimo sliko in vsebino ter smo ves čas dogodka na voljo na lokaciji.", "p4-pill": "Pridemo po vsej Sloveniji ter v Gradec, Celovec in Zagreb.", "p4-brand": "KOSISTUDIO", "p4-brand-sub": "LED stene in posterji za sejme in dogodke", "p4-qr": "Poglejte 45-sekundni video in primere postavitev.", "p4-cta": "Pošljite tloris. Predogled dobite v 24 urah.", "p4-name": "KOSISTUDIO", "p4-contact": "info@kosistudio.si\u003cbr>www.kosistudio.si\u003cbr>+386 [VAŠA ŠTEVILKA]", "p4-countries": "Slovenija · Avstrija · Hrvaška", "p1-brand": "KOSISTUDIO", "p1-countries": "Slovenija · Avstrija · Hrvaška", "p1-head": "VAŠA ZNAMKA\u003cspan class=\"kp\">.\u003c/span>\u003cbr>V POLNI \u003cem class=\"serif c-azure\" style=\"margin-left:.06em;\">svetlobi.\u003c/em>", "p1-sub": "LED stene in LED posterji za sejme in dogodke. Pripeljemo, postavimo in prižgemo, vi pa se posvetite strankam.", "p1-tag": "Najem · Postavitev · Vsebina · Podpora na lokaciji", "p2-eyebrow": "Zakaj se splača", "p2-lead": "Več ljudi se ustavi pri vas. Vi pa nimate dodatnega dela.", "w1-t": "Opazijo vas že od daleč", "w1-d": "Svetel LED zaslon je prva stvar, ki jo obiskovalec opazi v hali. Slika ostane ostra tudi od blizu (2,5–4&nbsp;m) in ne zbledi pod močnimi lučmi sejma.", "w2-t": "Vsebino pripravimo mi", "w2-d": "Pošljete logotip, fotografije ali video. Pripravimo jih točno na velikost zaslona, da nič ni raztegnjeno ali odrezano. Oblikovalca ne potrebujete.", "w3-t": "Brez stroškov obešanja", "w3-d": "Zaslon stoji na lastnem talnem stojalu. Ne plačate stropnega obešanja, ne čakate sejemskih monterjev in ne potrebujete statičnih izračunov.", "p2-folio": "KOSISTUDIO", "p3-eyebrow": "Kaj lahko najamete", "p3-badge": "Predogled v 24 urah", "p3-head": "Izberite velikost, ki ustreza vaši stojnici.", "r1-k": "LED stena 4 × 2,5 m", "r1-v": "Za stojnice od približno 20 m². Ostra slika tudi od blizu, logotip in video sta vidna čez celo halo.", "r2-k": "LED stena 8 × 2,5 m", "r2-v": "Za večje razstavne prostore, predstavitve izdelkov in odre. Možna je tudi postavitev 5 × 4 m.", "r3-k": "LED posterji, 1–6 kosov", "r3-v": "Postavite jih ob vhod ali hodnik ali jih povežete v eno veliko sliko do 3,84 × 1,92 m.", "p3-trust": "\u003cspan class=\"nw\">Brez utripanja na kamerah in telefonih\u003c/span> · \u003cspan class=\"nw\">Rezervni deli vedno na lokaciji\u003c/span> · \u003cspan class=\"nw\">CE in RoHS\u003c/span>", "p3-agency": "\u003cspan class=\"serif c-sky\" style=\"font-size:12pt; margin-right:.35em;\">Ste izvajalec ali agencija?\u003c/span>Postavimo brez naših oznak, vaša stranka vidi samo vas."}, "en": {"p4-cap": "LED poster · 64 × 192 cm", "p4-eyebrow": "How it works", "p4-head": "Three steps and your screen is on.", "s1-t": "Send a floor plan or dimensions", "s1-d": "Where and when the event is, and how much space you have. A photo of a sketch is enough.", "s2-t": "Get a preview within 24 hours", "s2-d": "See how your stand will look with your brand, and get a fixed price. No surprises on the invoice.", "s3-t": "We handle the rest", "s3-d": "We deliver, set up, adjust the picture and content, and stay on site for the whole event.", "p4-pill": "We cover all of Slovenia, plus Graz, Klagenfurt and Zagreb.", "p4-brand": "KOSISTUDIO", "p4-brand-sub": "LED walls and posters for trade fairs and events", "p4-qr": "Watch the 45-second video and setup examples.", "p4-cta": "Send a floor plan. Get a preview within 24 hours.", "p4-name": "KOSISTUDIO", "p4-contact": "info@kosistudio.si\u003cbr>www.kosistudio.si\u003cbr>+386 [YOUR NUMBER]", "p4-countries": "Slovenia · Austria · Croatia", "p1-brand": "KOSISTUDIO", "p1-countries": "Slovenia · Austria · Croatia", "p1-head": "YOUR BRAND\u003cspan class=\"kp\">.\u003c/span>\u003cbr>IN THE \u003cem class=\"serif c-azure\" style=\"margin-left:.06em;\">spotlight.\u003c/em>", "p1-sub": "LED walls and LED posters for trade fairs and events. We deliver, set up and switch on, so you can focus on your customers.", "p1-tag": "Rental · Setup · Content · On-site support", "p2-eyebrow": "Why it pays off", "p2-lead": "More people stop at your stand. No extra work for you.", "w1-t": "Seen from across the hall", "w1-d": "A bright LED screen is the first thing visitors notice in the hall. The picture stays sharp up close (2.5–4&nbsp;m) and does not fade under strong fair lighting.", "w2-t": "We prepare the content", "w2-d": "Send your logo, photos or video. We fit them exactly to the screen, so nothing is stretched or cropped. No designer needed.", "w3-t": "No rigging costs", "w3-d": "The screen stands on its own floor stand. No ceiling rigging fees, no waiting for venue crews and no structural calculations.", "p2-folio": "KOSISTUDIO", "p3-eyebrow": "What you can rent", "p3-badge": "Preview in 24 hours", "p3-head": "Pick the size that fits your stand.", "r1-k": "LED wall 4 × 2.5 m", "r1-v": "For stands from about 20 m². Sharp up close, with your logo and video visible across the hall.", "r2-k": "LED wall 8 × 2.5 m", "r2-v": "For larger stands, product launches and stages. A 5 × 4 m layout is also possible.", "r3-k": "LED posters, 1–6 units", "r3-v": "Place them at the entrance or along an aisle, or link them into one large picture up to 3.84 × 1.92 m.", "p3-trust": "\u003cspan class=\"nw\">No flicker on cameras and phones\u003c/span> · \u003cspan class=\"nw\">Spare parts always on site\u003c/span> · \u003cspan class=\"nw\">CE and RoHS\u003c/span>", "p3-agency": "\u003cspan class=\"serif c-sky\" style=\"font-size:12pt; margin-right:.35em;\">Contractor or agency?\u003c/span>We set up without our branding, so your client sees only you."}, "hr": {"p4-cap": "LED poster · 64 × 192 cm", "p4-eyebrow": "Kako ide", "p4-head": "Tri koraka i vaš ekran svijetli.", "s1-t": "Pošaljete tlocrt ili mjere", "s1-d": "Gdje i kada je događaj te koliko prostora imate. Dovoljna je i fotografija skice.", "s2-t": "Pregled dobivate u 24 sata", "s2-d": "Vidite kako će štand izgledati s vašim brendom i dobivate fiksnu cijenu. Bez iznenađenja na računu.", "s3-t": "Sve ostalo rješavamo mi", "s3-d": "Dovezemo, postavimo, podesimo sliku i sadržaj te smo cijelo vrijeme događaja na lokaciji.", "p4-pill": "Dolazimo u cijelu Sloveniju te u Graz, Klagenfurt i Zagreb.", "p4-brand": "KOSISTUDIO", "p4-brand-sub": "LED zidovi i posteri za sajmove i evente", "p4-qr": "Pogledajte 45-sekundni video i primjere postava.", "p4-cta": "Pošaljite tlocrt. Pregled dobivate u 24 sata.", "p4-name": "KOSISTUDIO", "p4-contact": "info@kosistudio.si\u003cbr>www.kosistudio.si\u003cbr>+386 [VAŠ BROJ]", "p4-countries": "Slovenija · Austrija · Hrvatska", "p1-brand": "KOSISTUDIO", "p1-countries": "Slovenija · Austrija · Hrvatska", "p1-head": "VAŠ BREND\u003cspan class=\"kp\">.\u003c/span>\u003cbr>U PUNOM \u003cem class=\"serif c-azure\" style=\"margin-left:.06em;\">svjetlu.\u003c/em>", "p1-sub": "LED zidovi i LED posteri za sajmove i evente. Dovezemo, postavimo i upalimo, a vi se posvetite kupcima.", "p1-tag": "Najam · Postava · Sadržaj · Podrška na lokaciji", "p2-eyebrow": "Zašto se isplati", "p2-lead": "Više ljudi zastane kod vas. A vi nemate dodatnog posla.", "w1-t": "Vide vas već izdaleka", "w1-d": "Svijetli LED ekran prvo je što posjetitelj primijeti u hali. Slika ostaje oštra i izbliza (2,5–4&nbsp;m) i ne blijedi pod jakim sajamskim svjetlima.", "w2-t": "Sadržaj pripremamo mi", "w2-d": "Pošaljete logotip, fotografije ili video. Pripremimo ih točno za veličinu ekrana, da ništa nije razvučeno ni odrezano. Dizajner vam ne treba.", "w3-t": "Bez troškova vješanja", "w3-d": "Ekran stoji na vlastitom podnom postolju. Ne plaćate stropno vješanje, ne čekate sajamske montere i ne trebate statičke izračune.", "p2-folio": "KOSISTUDIO", "p3-eyebrow": "Što možete unajmiti", "p3-badge": "Pregled u 24 sata", "p3-head": "Odaberite veličinu koja odgovara vašem štandu.", "r1-k": "LED zid 4 × 2,5 m", "r1-v": "Za štandove od otprilike 20 m². Oštra slika i izbliza, logotip i video vidljivi su preko cijele hale.", "r2-k": "LED zid 8 × 2,5 m", "r2-v": "Za veće izložbene prostore, predstavljanja proizvoda i pozornice. Moguć je i postav 5 × 4 m.", "r3-k": "LED posteri, 1–6 komada", "r3-v": "Postavite ih uz ulaz ili hodnik ili ih povežite u jednu veliku sliku do 3,84 × 1,92 m.", "p3-trust": "\u003cspan class=\"nw\">Bez treperenja na kamerama i mobitelima\u003c/span> · \u003cspan class=\"nw\">Rezervni dijelovi uvijek na lokaciji\u003c/span> · \u003cspan class=\"nw\">CE i RoHS\u003c/span>", "p3-agency": "\u003cspan class=\"serif c-sky\" style=\"font-size:12pt; margin-right:.35em;\">Izvođač ili agencija?\u003c/span>Postavljamo bez naših oznaka, vaš klijent vidi samo vas."}}</script>
 <script>
 /* Screen review and text editing only. WeasyPrint and Prince do not run this; print output is pure HTML/CSS. */
 (function () {
@@ -366,12 +418,24 @@ p { margin: 0; }
   function fit() { var w = window.innerWidth - 80; z = Math.max(0.2, Math.min(1.2, w / (426 * 96 / 25.4 + 20))); desk.style.setProperty('--z', z.toFixed(3)); }
   function say(t) { note.textContent = t || ''; }
 
-  /* ---------- text editing ---------- */
-  var KEY = 'kosistudio-edits-v2', eds = Array.prototype.slice.call(document.querySelectorAll('.spread-src [data-edit]'));
-  var saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-  eds.forEach(function (e) { if (saved[e.dataset.edit] != null) e.innerHTML = saved[e.dataset.edit]; });
+  /* ---------- languages + text editing (edits kept per language in this browser) ---------- */
+  var KEY = 'kosistudio-edits-v3', LANGS = ['sl', 'en', 'hr'], eds = Array.prototype.slice.call(document.querySelectorAll('.spread-src [data-edit]'));
+  var I18N = {}; try { I18N = JSON.parse(document.getElementById('i18n').textContent); } catch (e) {}
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function editsOf(l) { try { return JSON.parse(ls(KEY + '-' + l) || '{}'); } catch (e) { return {}; } }
+  if (!ls(KEY + '-sl') && ls('kosistudio-edits-v2')) ls(KEY + '-sl', ls('kosistudio-edits-v2'));
+  var lang = 'sl';
+  function applyLang(l) {
+    lang = l; var sv = editsOf(l), base = I18N[l] || {};
+    eds.forEach(function (e) { var k = e.dataset.edit; if (sv[k] != null) e.innerHTML = sv[k]; else if (base[k] != null) e.innerHTML = base[k]; });
+    root.lang = l; document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'); });
+    ls('kosistudio-lang', l); try { history.replaceState(null, '', '#' + l); } catch (e) {}
+    readingStale = true; var xl = document.getElementById('expLang'); if (xl) xl.textContent = l.toUpperCase();
+    var xp = document.getElementById('xPress'); if (xp) xp.href = './build/KOSISTUDIO_brochure_A3_' + l.toUpperCase() + '_PDFX4.pdf';
+  }
+  document.querySelectorAll('[data-lang]').forEach(function (b) { b.addEventListener('click', function () { applyLang(b.dataset.lang); say(''); }); });
   var st = 0;
-  function store() { clearTimeout(st); st = setTimeout(function () { var m = {}; eds.forEach(function (e) { m[e.dataset.edit] = e.innerHTML; }); try { localStorage.setItem(KEY, JSON.stringify(m)); say('Shranjeno v tem brskalniku'); } catch (e) { say('Shranjevanje v brskalnik ni mogoče, uporabite Shrani HTML'); } readingStale = true; }, 400); }
+  function store() { clearTimeout(st); st = setTimeout(function () { var m = {}; eds.forEach(function (e) { m[e.dataset.edit] = e.innerHTML; }); if (ls(KEY + '-' + lang, JSON.stringify(m)) === null && ls(KEY + '-' + lang) == null) say('Shranjevanje v brskalnik ni mogoče, uporabite Shrani HTML'); else say('Shranjeno v tem brskalniku (' + lang.toUpperCase() + ')'); readingStale = true; }, 400); }
   eds.forEach(function (e) {
     e.addEventListener('input', store);
     e.addEventListener('paste', function (ev) { ev.preventDefault(); var tx = (ev.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, tx); });
@@ -394,6 +458,10 @@ p { margin: 0; }
     var v = d.querySelector('#v3d'); if (v) v.setAttribute('hidden', '');
     var dk = d.querySelector('.desk'); if (dk) dk.removeAttribute('style');
     var t = d.querySelector('#tnote'); if (t) t.textContent = '';
+    var all = {}; LANGS.forEach(function (l) { var b = JSON.parse(JSON.stringify(I18N[l] || {})), sv = l === lang ? null : editsOf(l);
+      if (l === lang) eds.forEach(function (e) { b[e.dataset.edit] = e.innerHTML; }); else for (var k in sv) b[k] = sv[k]; all[l] = b; });
+    var j = d.querySelector('#i18n'); if (j) j.textContent = JSON.stringify(all).replace(/</g, '\\u003c');
+    d.setAttribute('lang', lang); var dx = d.querySelector('#expDlg'); if (dx) dx.setAttribute('hidden', '');
     var blob = new Blob(['<!DOCTYPE html>\n' + d.outerHTML], { type: 'text/html' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'brochure.html'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
@@ -401,7 +469,7 @@ p { margin: 0; }
   });
   document.getElementById('resetBtn').addEventListener('click', function () {
     if (!window.confirm('Ponastavim vse spremembe besedila v tem brskalniku?')) return;
-    try { localStorage.removeItem(KEY); } catch (e) {} location.reload();
+    LANGS.forEach(function (l) { ls(KEY + '-' + l, null); }); ls('kosistudio-edits-v2', null); location.reload();
   });
 
   /* ---------- reading order ---------- */
@@ -477,6 +545,26 @@ p { margin: 0; }
   scene.addEventListener('wheel', function (e) { e.preventDefault(); s3.zoom = Math.max(.5, Math.min(3, s3.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); pose(); }, { passive: false });
   scene.addEventListener('dblclick', function () { tween(PRE.front); });
   window.addEventListener('resize', function () { fit(); if (!V.hidden) pose(); }); fit();
+
+  /* ---------- PDF export ---------- */
+  var X = document.getElementById('expDlg'), dyn = document.createElement('style'); document.head.appendChild(dyn);
+  document.getElementById('expBtn').addEventListener('click', function () { X.hidden = false; document.getElementById('xPress').focus(); });
+  document.getElementById('xClose').addEventListener('click', function () { X.hidden = true; document.getElementById('expBtn').focus(); });
+  X.addEventListener('click', function (e) { if (e.target === X) X.hidden = true; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !X.hidden) X.hidden = true; });
+  function browserPdf(mode) {
+    X.hidden = true; root.classList.remove('editing'); eds.forEach(function (e) { e.removeAttribute('contenteditable'); }); document.getElementById('editBtn').setAttribute('aria-pressed', 'false');
+    if (mode === 'a4') { readingStale = true; buildReading(); dyn.textContent = '@page { size: 210mm 297mm; margin: 0; }'; }
+    else dyn.textContent = '@page { size: 420mm 297mm; margin: 0; }';
+    root.classList.add('print-' + mode); var t0 = document.title; document.title = 'KOSISTUDIO-brosura-' + lang + (mode === 'a4' ? '-A4' : '-A3');
+    setTimeout(function () { window.print(); }, 60);
+    var done = function () { root.classList.remove('print-a4', 'print-a3'); dyn.textContent = ''; document.title = t0; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+  }
+  document.getElementById('xA4').addEventListener('click', function () { browserPdf('a4'); });
+  document.getElementById('xA3').addEventListener('click', function () { browserPdf('a3'); });
+  window.addEventListener('hashchange', function () { var x = (location.hash || '').slice(1); if (LANGS.indexOf(x) >= 0 && x !== lang) applyLang(x); });
+  var h = (location.hash || '').slice(1); applyLang(LANGS.indexOf(h) >= 0 ? h : (LANGS.indexOf(ls('kosistudio-lang')) >= 0 ? ls('kosistudio-lang') : 'sl'));
 })();
 </script>
 </body>

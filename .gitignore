@@ -2,3 +2,4 @@ public/build/.work/
 public/build/plates/
 public/.build_*.html
 .DS_Store
+public/build/*_gs.pdf

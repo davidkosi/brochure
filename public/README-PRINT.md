@@ -15,7 +15,7 @@ pip install "weasyprint>=69" pillow numpy pikepdf
 # + Ghostscript 10 (brew install ghostscript / apt install ghostscript)
 ./build_print_pdf.sh
 ```
-Send to the printer: `build/KOSISTUDIO_brochure_A3_PDFX4.pdf` and `build/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf`.
+Send to the printer: `build/KOSISTUDIO_brochure_A3_SL_PDFX4.pdf` (or `_EN_`, `_HR_`) and `build/KOSISTUDIO_spot_uv_mask_A3_PDFX4.pdf`. The build makes one PDF per language from the texts stored in `brochure.html`.
 
 ## What the build does
 1. Uses `icc/ISOcoated_v2_300_eci.icc` if present, otherwise the bundled FOGRA39L profile.
