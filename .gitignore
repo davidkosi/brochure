@@ -1,0 +1,4 @@
+build/.work/
+build/plates/
+.build_*.html
+.DS_Store
