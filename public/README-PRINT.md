@@ -1,8 +1,8 @@
 # KOSISTUDIO · A3 → A4 bi-fold brochure · press package
 
 ## Files
-- `brochure.html`: the brochure. Open it in a browser for review (toolbar: reading order, bleed/TrimBox, 20 mm crease gutter, spot UV simulation). Print output is pure HTML/CSS.
-- `spot_uv_mask.html`: spot UV plate. 100 % K = varnish. Spread 1 is the front cover wordmark, aperture square and lit LED screen; spread 2 is blank.
+- `brochure.html`: the brochure. Open it in a browser: edit text in place (Uredi besedilo → Shrani HTML), 3D preview, A4 reading order, bleed/TrimBox, 20 mm crease gutter, spot UV simulation. Print output is pure HTML/CSS.
+- `spot_uv_mask.html`: spot UV plate. 100 % K = varnish. Spread 1 is the lit LED screen on the cover photo; spread 2 is blank.
 - `build_print_pdf.sh`: builds both PDFs, then runs the colour, ink and separation checks.
 - `assets/`: the four images, pre-cropped to the exact frame ratios so `object-fit: cover` is an exact fit and the UV mask registers.
 - `fonts/`: Plus Jakarta Sans, Instrument Serif, JetBrains Mono (OFL), embedded into the PDF.
@@ -28,7 +28,8 @@ Send to the printer: `build/KOSISTUDIO_brochure_A3_PDFX4.pdf` and `build/KOSISTU
 - **ICC:** download `ISOcoated_v2_300_eci.icc` (ECI offset profiles, eci.org) into `icc/` and rebuild.
 - **Phone:** replace `+386 [VAŠA ŠTEVILKA]` in `brochure.html`.
 - **QR:** points to `https://www.kosistudio.si` (placeholder). Regenerate it for the showreel URL.
-- **Claims:** check every hardware claim against what you actually bought: Nationstar gold-wire, 14–16 bit, Mean Well / G-Energy, CE / RoHS, P2.6 fleet, VX600, own floor truss.
+- **Claims:** check every claim against what you actually bought: flicker-free on cameras (≥3840 Hz), spare parts on site, CE / RoHS, 8 × 2.5 m wall, own floor stand.
 - **Images:** the images are AI renders. Replace them with photos of your own installations before you call them "primeri postavitev".
-- **Moving elements:** if you move the logo or the cover image, edit both HTML files. The UV coordinates are in `spot_uv_mask.html`.
+- **Text edits:** edit in the browser, click Shrani HTML, replace `brochure.html` with the downloaded file, rebuild. Text edits never affect the UV plate.
+- **Moving the cover image:** update the screen polygon in `spot_uv_mask.html` too.
 - **CMYK syntax:** use `device-cmyk(C% M% Y% K%)` (spaces). WeasyPrint rejects the comma form and silently falls back to RGB.

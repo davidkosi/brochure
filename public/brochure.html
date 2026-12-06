@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KOSISTUDIO — brošura A3 → A4 (zgib na pol)</title>
+<title>KOSISTUDIO — brošura A3 → A4</title>
 <!--
   KOSISTUDIO · B2B brochure · A3 sheet (420 × 297 mm) folded once to A4
   Spread 1 = outside: left page 4 (back cover), right page 1 (front cover)
@@ -161,18 +161,58 @@ p { margin: 0; }
   html, body { background: none; }
   .desk { padding: 0; margin: 0; }
 }
+
+/* brand name as plain type (no logo) */
+.brand { margin: 0; font-weight: 800; font-size: 11pt; line-height: 1; letter-spacing: 0.16em; }
+
+@media screen {
+  .tsep { width: 1px; height: 24px; background: rgba(255,255,255,.22); margin: 0 4px; }
+  .tnote { font-size: 12px; color: #B8D4E8; margin-left: 4px; max-width: 300px; line-height: 1.3; }
+  html.editing [data-edit] { outline: .3mm dashed rgba(26,95,168,.65); outline-offset: .8mm; cursor: text; }
+  html.editing [data-edit]:focus { outline: .5mm solid #1A5FA8; background: rgba(102,191,239,.16); }
+  /* 3D preview */
+  html.v3-open body { overflow: hidden; }
+  #v3d { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: radial-gradient(120% 90% at 50% 35%, #3b3d42, #0e0f11); }
+  #v3d[hidden] { display: none; }
+  .v3-scene { position: relative; flex: 1; perspective: 2600px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .v3-scene:active { cursor: grabbing; }
+  .v3-rig { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .leaf { position: absolute; top: -148.5mm; width: 210mm; height: 297mm; transform-style: preserve-3d; pointer-events: none; }
+  .leaf.R { left: 0; }
+  .leaf.L { left: -210mm; transform-origin: right center; }
+  .face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: #fff; }
+  .face.in { transform: rotateY(180deg); }
+  .face .spread { position: absolute; top: 0; margin: 0; box-shadow: none; }
+  .face .spread::before { display: none; }
+  .face .shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+  .v3-floor { position: absolute; left: 50%; top: 82%; width: 44%; height: 80px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); filter: blur(10px); }
+  .v3-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 12px; background: rgba(20,22,28,.94); color: #fff; font: 500 13px/1 "Plus Jakarta Sans", sans-serif; }
+  .v3-bar button { font: inherit; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 9px 12px; cursor: pointer; min-height: 38px; }
+  .v3-bar button:focus-visible, .v3-bar input:focus-visible { outline: 2px solid #66BFEF; outline-offset: 2px; }
+  .v3-bar label { display: flex; align-items: center; gap: 8px; }
+  .v3-bar input[type=range] { width: 160px; accent-color: #1A5FA8; }
+  .v3-hint { margin: 0; padding: 0 12px 12px; text-align: center; color: #9aa3b5; font: 12px/1.4 "Plus Jakarta Sans", sans-serif; background: rgba(20,22,28,.94); }
+}
+@media print { #v3d, .toolbar { display: none !important; } }
 </style>
 </head>
+
 <body>
 
 <!-- ============== SCREEN TOOLBAR (never printed) ============== -->
-<nav class="toolbar no-print" aria-label="Review tools">
+<nav class="toolbar no-print" aria-label="Orodja za pregled">
   <b>KOSISTUDIO</b>
-  <button type="button" data-toggle="view-reading" aria-pressed="false">Folded A4 reading order</button>
-  <button type="button" data-toggle="show-guides" aria-pressed="false">3 mm bleed &amp; TrimBox</button>
-  <button type="button" data-toggle="show-gutter" aria-pressed="false">20 mm crease gutter</button>
-  <button type="button" data-toggle="show-uv" aria-pressed="false">Simulate spot UV</button>
-  <button type="button" data-zoom="-">−</button><button type="button" data-zoom="fit">Fit</button><button type="button" data-zoom="+">+</button>
+  <button type="button" id="editBtn" aria-pressed="false">Uredi besedilo</button>
+  <button type="button" id="saveBtn">Shrani HTML</button>
+  <button type="button" id="resetBtn">Ponastavi</button>
+  <span class="tsep"></span>
+  <button type="button" id="open3d">3D predogled</button>
+  <button type="button" data-toggle="view-reading" aria-pressed="false">Strani A4 po vrsti</button>
+  <button type="button" data-toggle="show-guides" aria-pressed="false">Porezava 3 mm</button>
+  <button type="button" data-toggle="show-gutter" aria-pressed="false">Pregib 20 mm</button>
+  <button type="button" data-toggle="show-uv" aria-pressed="false">UV lak</button>
+  <button type="button" data-zoom="-" aria-label="Pomanjšaj">−</button><button type="button" data-zoom="fit">Prilagodi</button><button type="button" data-zoom="+" aria-label="Povečaj">+</button>
+  <span class="tnote" id="tnote"></span>
 </nav>
 
 <div class="desk">
@@ -180,7 +220,7 @@ p { margin: 0; }
 <!-- =====================================================================
      SPREAD 1 · OUTSIDE  ·  left 0–210 mm = page 4 (back)  ·  right 210–420 mm = page 1 (front)
      ===================================================================== -->
-<section class="spread spread-src" data-label="SPREAD 1 · OUTSIDE · PAGE 4 | PAGE 1">
+<section class="spread spread-src" data-label="ZUNANJOST · STRAN 4 | STRAN 1">
 
   <!-- page 4 · back cover ------------------------------------------------ -->
   <div class="abs bg-limestone" style="left:-3mm; top:-3mm; width:213mm; height:175mm;"></div>
@@ -188,50 +228,51 @@ p { margin: 0; }
 
   <img class="abs fill" src="./assets/asset3_poster.png" alt="GOB LED poster v svetlem razstavnem prostoru"
        style="left:112mm; top:14mm; width:88mm; height:140mm;">
-  <p class="abs eyebrow c-k tnum" style="left:112mm; top:157mm; width:88mm;">GOB LED poster · 640 × 1920 mm</p>
+  <p class="abs eyebrow c-k tnum" data-edit="p4-cap" style="left:112mm; top:157mm; width:88mm;">LED poster · 64 × 192 cm</p>
 
-  <p class="abs eyebrow c-k" style="left:12mm; top:14mm; width:90mm;">Kako sodelujemo</p>
-  <h2 class="abs disp c-navy" style="left:12mm; top:21mm; width:92mm; margin:0; font-size:22pt;">Od tlorisa do prižganega zaslona v treh korakih.</h2>
+  <p class="abs eyebrow c-k" data-edit="p4-eyebrow" style="left:12mm; top:14mm; width:90mm;">Kako gre</p>
+  <h2 class="abs disp c-navy" data-edit="p4-head" style="left:12mm; top:21mm; width:92mm; margin:0; font-size:22pt;">Trije koraki in vaš zaslon sveti.</h2>
 
-  <div class="abs" style="left:12mm; top:63mm; width:92mm;">
-    <div class="step"><span class="num c-azure">01</span><div><p class="item-t c-k" style="margin-top:1mm">Pošljete tloris ali dimenzijo</p><p class="body c-k">Sporočite lokacijo dogodka, termin in velikost vašega prostora.</p></div></div>
-    <div class="step"><span class="num c-azure">02</span><div><p class="item-t c-k" style="margin-top:1mm">24-urni vizualni predogled</p><p class="body c-k">Pripravimo realističen predogled postavitve z vašo znamko in jasno fiksno ponudbo.</p></div></div>
-    <div class="step"><span class="num c-azure">03</span><div><p class="item-t c-k" style="margin-top:1mm">Izvedba na ključ</p><p class="body c-k">Dostava, natančna talna montaža, kalibracija svetlosti, prilagoditev vsebin in tehnični nadzor na lokaciji.</p></div></div>
+  <div class="abs" style="left:12mm; top:52mm; width:92mm;">
+    <div class="step"><span class="num c-azure">01</span><div><p class="item-t c-k" data-edit="s1-t" style="margin-top:1mm">Pošljete tloris ali mere</p><p class="body c-k" data-edit="s1-d">Kje in kdaj je dogodek ter koliko prostora imate. Dovolj je fotografija skice.</p></div></div>
+    <div class="step"><span class="num c-azure">02</span><div><p class="item-t c-k" data-edit="s2-t" style="margin-top:1mm">V 24 urah dobite predogled</p><p class="body c-k" data-edit="s2-d">Vidite, kako bo stojnica videti z vašo znamko, in dobite fiksno ceno. Brez presenečenj na računu.</p></div></div>
+    <div class="step"><span class="num c-azure">03</span><div><p class="item-t c-k" data-edit="s3-t" style="margin-top:1mm">Vse ostalo uredimo mi</p><p class="body c-k" data-edit="s3-d">Pripeljemo, postavimo, nastavimo sliko in vsebino ter smo ves čas dogodka na voljo na lokaciji.</p></div></div>
   </div>
-  <p class="abs pill bg-travertine c-k" style="left:12mm; top:150mm; max-width:86mm; font-size:8.5pt; font-weight:500; line-height:1.4; border-radius:3mm; padding:1.8mm 3.4mm;">Iz Velenja do Celja, Ljubljane, Maribora, Gradca, Celovca in Zagreba.</p>
+  <p class="abs pill bg-travertine c-k" data-edit="p4-pill" style="left:12mm; top:146mm; max-width:86mm; font-size:8.5pt; font-weight:500; line-height:1.4; border-radius:3mm; padding:1.8mm 3.4mm;">Pridemo po vsej Sloveniji ter v Gradec, Celovec in Zagreb.</p>
 
-  <!-- navy band: logo, QR pocket, contact column -->
-  <div class="abs" style="left:12mm; top:184mm;"><svg role="img" aria-label="KOSISTUDIO" width="46.108mm" height="4.335mm" viewBox="0 -12.0 8178.7 769.0"><rect class="f-white" x="0.0" y="0.0" width="320.4" height="320.4" fill="device-cmyk(0% 0% 0% 0%)"/><rect class="f-sky" x="424.7" y="0.0" width="320.4" height="320.4" fill="device-cmyk(55% 10% 0% 0%)"/><rect class="f-white" x="0.0" y="424.7" width="320.4" height="320.4" fill="device-cmyk(0% 0% 0% 0%)"/><rect class="f-white" x="424.7" y="424.7" width="320.4" height="320.4" fill="device-cmyk(0% 0% 0% 0%)"/><path class="f-white" d="M1153.7 745V0H1308.7V373L1265.7 358L1563.7 0H1757.7L1462.7 356L1471.7 246L1763.7 745H1582.7L1400.7 430L1308.7 541V745Z M2298.7 757Q2214.7 757 2142.7 728.0Q2070.7 699 2017.1999999999998 646.5Q1963.7 594 1933.7 524.0Q1903.7 454 1903.7 372Q1903.7 290 1933.2 220.0Q1962.7 150 2016.1999999999998 98.0Q2069.7 46 2141.7 17.0Q2213.7 -12 2298.7 -12Q2383.7 -12 2455.7 17.0Q2527.7 46 2581.2 98.0Q2634.7 150 2664.2 220.0Q2693.7 290 2693.7 372Q2693.7 454 2663.7 524.0Q2633.7 594 2580.2 646.5Q2526.7 699 2454.7 728.0Q2382.7 757 2298.7 757ZM2298.7 617Q2349.7 617 2393.2 599.0Q2436.7 581 2469.7 548.5Q2502.7 516 2520.7 471.0Q2538.7 426 2538.7 372Q2538.7 318 2520.7 273.5Q2502.7 229 2469.7 196.0Q2436.7 163 2393.2 145.5Q2349.7 128 2298.7 128Q2247.7 128 2204.2 145.5Q2160.7 163 2127.7 196.0Q2094.7 229 2076.7 273.5Q2058.7 318 2058.7 372Q2058.7 426 2076.7 471.0Q2094.7 516 2127.7 548.5Q2160.7 581 2204.2 599.0Q2247.7 617 2298.7 617Z M3159.7 757Q3089.7 757 3028.2 731.5Q2966.7 706 2922.2 659.0Q2877.7 612 2855.7 548L2982.7 491Q3010.7 552 3060.2 587.0Q3109.7 622 3169.7 622Q3201.7 622 3224.7 612.0Q3247.7 602 3260.7 584.5Q3273.7 567 3273.7 543Q3273.7 517 3257.7 498.5Q3241.7 480 3207.7 469L3061.7 421Q2972.7 392 2927.7 338.5Q2882.7 285 2882.7 210Q2882.7 144 2915.2 94.0Q2947.7 44 3006.2 16.0Q3064.7 -12 3140.7 -12Q3207.7 -12 3264.7 11.0Q3321.7 34 3363.2 76.0Q3404.7 118 3425.7 177L3299.7 234Q3278.7 182 3236.7 152.5Q3194.7 123 3140.7 123Q3109.7 123 3085.7 133.0Q3061.7 143 3048.7 161.5Q3035.7 180 3035.7 204Q3035.7 230 3052.7 249.5Q3069.7 269 3103.7 280L3246.7 326Q3336.7 355 3381.2 407.0Q3425.7 459 3425.7 534Q3425.7 599 3391.7 649.5Q3357.7 700 3298.2 728.5Q3238.7 757 3159.7 757Z M3620.7 745V0H3775.7V745Z M4263.7 757Q4193.7 757 4132.2 731.5Q4070.7 706 4026.2 659.0Q3981.7 612 3959.7 548L4086.7 491Q4114.7 552 4164.2 587.0Q4213.7 622 4273.7 622Q4305.7 622 4328.7 612.0Q4351.7 602 4364.7 584.5Q4377.7 567 4377.7 543Q4377.7 517 4361.7 498.5Q4345.7 480 4311.7 469L4165.7 421Q4076.7 392 4031.7 338.5Q3986.7 285 3986.7 210Q3986.7 144 4019.2 94.0Q4051.7 44 4110.2 16.0Q4168.7 -12 4244.7 -12Q4311.7 -12 4368.7 11.0Q4425.7 34 4467.2 76.0Q4508.7 118 4529.7 177L4403.7 234Q4382.7 182 4340.7 152.5Q4298.7 123 4244.7 123Q4213.7 123 4189.7 133.0Q4165.7 143 4152.7 161.5Q4139.7 180 4139.7 204Q4139.7 230 4156.7 249.5Q4173.7 269 4207.7 280L4350.7 326Q4440.7 355 4485.2 407.0Q4529.7 459 4529.7 534Q4529.7 599 4495.7 649.5Q4461.7 700 4402.2 728.5Q4342.7 757 4263.7 757Z M4858.7 745V135H4669.7V0H5199.7V135H5013.7V745Z M5657.7 757Q5569.7 757 5500.7 720.0Q5431.7 683 5392.2 618.5Q5352.7 554 5352.7 472V0H5507.7V462Q5507.7 506 5527.2 541.5Q5546.7 577 5580.7 597.0Q5614.7 617 5657.7 617Q5701.7 617 5735.2 597.0Q5768.7 577 5788.2 541.5Q5807.7 506 5807.7 462V0H5962.7V472Q5962.7 554 5923.2 618.5Q5883.7 683 5814.7 720.0Q5745.7 757 5657.7 757Z M6170.7 745V0H6413.7Q6534.7 0 6623.7 48.0Q6712.7 96 6761.7 180.0Q6810.7 264 6810.7 372Q6810.7 480 6761.7 564.5Q6712.7 649 6623.7 697.0Q6534.7 745 6413.7 745ZM6325.7 610H6417.7Q6490.7 610 6543.7 580.5Q6596.7 551 6626.2 497.5Q6655.7 444 6655.7 372Q6655.7 299 6626.2 246.0Q6596.7 193 6543.7 164.0Q6490.7 135 6417.7 135H6325.7Z M6994.7 745V0H7149.7V745Z M7739.7 757Q7655.7 757 7583.7 728.0Q7511.7 699 7458.2 646.5Q7404.7 594 7374.7 524.0Q7344.7 454 7344.7 372Q7344.7 290 7374.2 220.0Q7403.7 150 7457.2 98.0Q7510.7 46 7582.7 17.0Q7654.7 -12 7739.7 -12Q7824.7 -12 7896.7 17.0Q7968.7 46 8022.2 98.0Q8075.7 150 8105.2 220.0Q8134.7 290 8134.7 372Q8134.7 454 8104.7 524.0Q8074.7 594 8021.2 646.5Q7967.7 699 7895.7 728.0Q7823.7 757 7739.7 757ZM7739.7 617Q7790.7 617 7834.2 599.0Q7877.7 581 7910.7 548.5Q7943.7 516 7961.7 471.0Q7979.7 426 7979.7 372Q7979.7 318 7961.7 273.5Q7943.7 229 7910.7 196.0Q7877.7 163 7834.2 145.5Q7790.7 128 7739.7 128Q7688.7 128 7645.2 145.5Q7601.7 163 7568.7 196.0Q7535.7 229 7517.7 273.5Q7499.7 318 7499.7 372Q7499.7 426 7517.7 471.0Q7535.7 516 7568.7 548.5Q7601.7 581 7645.2 599.0Q7688.7 617 7739.7 617Z" fill="device-cmyk(0% 0% 0% 0%)"/></svg></div>
+  <!-- navy band: brand, QR pocket, contact column -->
+  <p class="abs brand c-white" data-edit="p4-brand" style="left:12mm; top:185mm;">KOSISTUDIO</p>
+  <p class="abs rev c-ice" data-edit="p4-brand-sub" style="left:12mm; top:192mm; width:84mm;">LED stene in posterji za sejme in dogodke</p>
   <div class="abs bg-white pocket" style="left:-3mm; top:263mm; width:37mm; height:37mm;"></div>
   <div class="abs" style="left:4mm; top:267mm; width:26mm; height:26mm;"><svg role="img" aria-label="QR koda: www.kosistudio.si (nadomestna, zamenjajte z URL showreela)" width="26mm" height="26mm" viewBox="0 0 25 25" shape-rendering="crispEdges"><path class="f-k" d="M0 0h7v1h-7zM8 0h2v1h-2zM13 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM11 1h3v1h-3zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h3v1h-3zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM11 4h2v1h-2zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM9 7h1v1h-1zM11 7h3v1h-3zM0 8h1v1h-1zM3 8h6v1h-6zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h2v1h-2zM20 8h1v1h-1zM22 8h3v1h-3zM0 9h1v1h-1zM2 9h2v1h-2zM5 9h1v1h-1zM7 9h2v1h-2zM14 9h2v1h-2zM17 9h1v1h-1zM19 9h5v1h-5zM3 10h1v1h-1zM5 10h4v1h-4zM11 10h1v1h-1zM15 10h2v1h-2zM18 10h2v1h-2zM21 10h1v1h-1zM24 10h1v1h-1zM1 11h1v1h-1zM4 11h2v1h-2zM7 11h2v1h-2zM10 11h1v1h-1zM12 11h1v1h-1zM15 11h2v1h-2zM19 11h1v1h-1zM21 11h4v1h-4zM0 12h5v1h-5zM6 12h4v1h-4zM11 12h2v1h-2zM15 12h1v1h-1zM18 12h1v1h-1zM24 12h1v1h-1zM0 13h1v1h-1zM2 13h4v1h-4zM8 13h1v1h-1zM10 13h1v1h-1zM14 13h4v1h-4zM20 13h1v1h-1zM23 13h1v1h-1zM0 14h2v1h-2zM3 14h2v1h-2zM6 14h1v1h-1zM11 14h3v1h-3zM15 14h1v1h-1zM17 14h2v1h-2zM20 14h5v1h-5zM0 15h1v1h-1zM2 15h4v1h-4zM7 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM4 16h1v1h-1zM6 16h2v1h-2zM9 16h1v1h-1zM12 16h2v1h-2zM16 16h5v1h-5zM22 16h2v1h-2zM8 17h1v1h-1zM10 17h4v1h-4zM16 17h1v1h-1zM20 17h1v1h-1zM22 17h2v1h-2zM0 18h7v1h-7zM8 18h4v1h-4zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h2v1h-2zM12 19h2v1h-2zM15 19h2v1h-2zM20 19h1v1h-1zM23 19h2v1h-2zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h3v1h-3zM15 20h6v1h-6zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h1v1h-1zM10 21h2v1h-2zM13 21h3v1h-3zM18 21h1v1h-1zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM15 22h3v1h-3zM20 22h5v1h-5zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM19 23h2v1h-2zM22 23h3v1h-3zM0 24h7v1h-7zM8 24h2v1h-2zM11 24h1v1h-1zM16 24h2v1h-2zM21 24h1v1h-1zM24 24h1v1h-1z" fill="device-cmyk(0% 0% 0% 100%)"/></svg></div>
-  <p class="abs rev c-ice" style="left:40mm; top:268mm; width:60mm;">Oglejte si 45-sekundni showreel in primere postavitev.</p>
+  <p class="abs rev c-ice" data-edit="p4-qr" style="left:40mm; top:268mm; width:60mm;">Poglejte 45-sekundni video in primere postavitev.</p>
 
-  <p class="abs disp c-white" style="left:112mm; top:184mm; width:86mm; font-size:15pt; line-height:1.12;">Pripravimo vizualni predogled za vaš naslednji nastop.</p>
-  <div class="abs" style="left:112mm; top:216mm; width:86mm;">
-    <p class="rev c-white" style="font-weight:600;">KOSISTUDIO</p>
-    <p class="rev c-ice">Goriška cesta 46c, 3320 Velenje, Slovenija</p>
+  <p class="abs disp c-white" data-edit="p4-cta" style="left:112mm; top:184mm; width:86mm; font-size:15pt; line-height:1.12;">Pošljite tloris. Predogled dobite v 24 urah.</p>
+  <div class="abs" style="left:112mm; top:214mm; width:86mm;">
+    <p class="rev c-white" data-edit="p4-name" style="font-weight:600;">KOSISTUDIO</p>
     <div class="rule-ice" style="margin:3.4mm 0;"></div>
-    <p class="rev c-ice tnum">info@kosistudio.si<br>www.kosistudio.si<br>+386 [VAŠA ŠTEVILKA]</p>
-    <p class="mono-rev c-sky" style="margin-top:4mm;">Slovenija · Avstrija · Hrvaška</p>
+    <p class="rev c-ice tnum" data-edit="p4-contact">info@kosistudio.si<br>www.kosistudio.si<br>+386 [VAŠA ŠTEVILKA]</p>
+    <p class="mono-rev c-sky" data-edit="p4-countries" style="margin-top:4mm;">Slovenija · Avstrija · Hrvaška</p>
   </div>
 
   <!-- page 1 · front cover ----------------------------------------------- -->
   <div class="abs bg-limestone" style="left:210mm; top:-3mm; width:213mm; height:152mm;"></div>
-  <img class="abs fill" src="./assets/asset1_cover.png" alt="Talna dvLED stena v svetli dvorani z oboki"
+  <img class="abs fill" src="./assets/asset1_cover.png" alt="Talna LED stena v svetli dvorani z oboki"
        style="left:210mm; top:149mm; width:213mm; height:151mm;">
 
-  <div class="abs" style="left:222.000mm; top:13.897mm;"><svg role="img" aria-label="KOSISTUDIO" width="70.260mm" height="6.606mm" viewBox="0 -12.0 8178.7 769.0"><rect class="f-navy" x="0.0" y="0.0" width="320.4" height="320.4" fill="device-cmyk(100% 85% 35% 45%)"/><rect class="f-azure" x="424.7" y="0.0" width="320.4" height="320.4" fill="device-cmyk(88% 52% 0% 0%)"/><rect class="f-navy" x="0.0" y="424.7" width="320.4" height="320.4" fill="device-cmyk(100% 85% 35% 45%)"/><rect class="f-navy" x="424.7" y="424.7" width="320.4" height="320.4" fill="device-cmyk(100% 85% 35% 45%)"/><path class="f-navy" d="M1153.7 745V0H1308.7V373L1265.7 358L1563.7 0H1757.7L1462.7 356L1471.7 246L1763.7 745H1582.7L1400.7 430L1308.7 541V745Z M2298.7 757Q2214.7 757 2142.7 728.0Q2070.7 699 2017.1999999999998 646.5Q1963.7 594 1933.7 524.0Q1903.7 454 1903.7 372Q1903.7 290 1933.2 220.0Q1962.7 150 2016.1999999999998 98.0Q2069.7 46 2141.7 17.0Q2213.7 -12 2298.7 -12Q2383.7 -12 2455.7 17.0Q2527.7 46 2581.2 98.0Q2634.7 150 2664.2 220.0Q2693.7 290 2693.7 372Q2693.7 454 2663.7 524.0Q2633.7 594 2580.2 646.5Q2526.7 699 2454.7 728.0Q2382.7 757 2298.7 757ZM2298.7 617Q2349.7 617 2393.2 599.0Q2436.7 581 2469.7 548.5Q2502.7 516 2520.7 471.0Q2538.7 426 2538.7 372Q2538.7 318 2520.7 273.5Q2502.7 229 2469.7 196.0Q2436.7 163 2393.2 145.5Q2349.7 128 2298.7 128Q2247.7 128 2204.2 145.5Q2160.7 163 2127.7 196.0Q2094.7 229 2076.7 273.5Q2058.7 318 2058.7 372Q2058.7 426 2076.7 471.0Q2094.7 516 2127.7 548.5Q2160.7 581 2204.2 599.0Q2247.7 617 2298.7 617Z M3159.7 757Q3089.7 757 3028.2 731.5Q2966.7 706 2922.2 659.0Q2877.7 612 2855.7 548L2982.7 491Q3010.7 552 3060.2 587.0Q3109.7 622 3169.7 622Q3201.7 622 3224.7 612.0Q3247.7 602 3260.7 584.5Q3273.7 567 3273.7 543Q3273.7 517 3257.7 498.5Q3241.7 480 3207.7 469L3061.7 421Q2972.7 392 2927.7 338.5Q2882.7 285 2882.7 210Q2882.7 144 2915.2 94.0Q2947.7 44 3006.2 16.0Q3064.7 -12 3140.7 -12Q3207.7 -12 3264.7 11.0Q3321.7 34 3363.2 76.0Q3404.7 118 3425.7 177L3299.7 234Q3278.7 182 3236.7 152.5Q3194.7 123 3140.7 123Q3109.7 123 3085.7 133.0Q3061.7 143 3048.7 161.5Q3035.7 180 3035.7 204Q3035.7 230 3052.7 249.5Q3069.7 269 3103.7 280L3246.7 326Q3336.7 355 3381.2 407.0Q3425.7 459 3425.7 534Q3425.7 599 3391.7 649.5Q3357.7 700 3298.2 728.5Q3238.7 757 3159.7 757Z M3620.7 745V0H3775.7V745Z M4263.7 757Q4193.7 757 4132.2 731.5Q4070.7 706 4026.2 659.0Q3981.7 612 3959.7 548L4086.7 491Q4114.7 552 4164.2 587.0Q4213.7 622 4273.7 622Q4305.7 622 4328.7 612.0Q4351.7 602 4364.7 584.5Q4377.7 567 4377.7 543Q4377.7 517 4361.7 498.5Q4345.7 480 4311.7 469L4165.7 421Q4076.7 392 4031.7 338.5Q3986.7 285 3986.7 210Q3986.7 144 4019.2 94.0Q4051.7 44 4110.2 16.0Q4168.7 -12 4244.7 -12Q4311.7 -12 4368.7 11.0Q4425.7 34 4467.2 76.0Q4508.7 118 4529.7 177L4403.7 234Q4382.7 182 4340.7 152.5Q4298.7 123 4244.7 123Q4213.7 123 4189.7 133.0Q4165.7 143 4152.7 161.5Q4139.7 180 4139.7 204Q4139.7 230 4156.7 249.5Q4173.7 269 4207.7 280L4350.7 326Q4440.7 355 4485.2 407.0Q4529.7 459 4529.7 534Q4529.7 599 4495.7 649.5Q4461.7 700 4402.2 728.5Q4342.7 757 4263.7 757Z M4858.7 745V135H4669.7V0H5199.7V135H5013.7V745Z M5657.7 757Q5569.7 757 5500.7 720.0Q5431.7 683 5392.2 618.5Q5352.7 554 5352.7 472V0H5507.7V462Q5507.7 506 5527.2 541.5Q5546.7 577 5580.7 597.0Q5614.7 617 5657.7 617Q5701.7 617 5735.2 597.0Q5768.7 577 5788.2 541.5Q5807.7 506 5807.7 462V0H5962.7V472Q5962.7 554 5923.2 618.5Q5883.7 683 5814.7 720.0Q5745.7 757 5657.7 757Z M6170.7 745V0H6413.7Q6534.7 0 6623.7 48.0Q6712.7 96 6761.7 180.0Q6810.7 264 6810.7 372Q6810.7 480 6761.7 564.5Q6712.7 649 6623.7 697.0Q6534.7 745 6413.7 745ZM6325.7 610H6417.7Q6490.7 610 6543.7 580.5Q6596.7 551 6626.2 497.5Q6655.7 444 6655.7 372Q6655.7 299 6626.2 246.0Q6596.7 193 6543.7 164.0Q6490.7 135 6417.7 135H6325.7Z M6994.7 745V0H7149.7V745Z M7739.7 757Q7655.7 757 7583.7 728.0Q7511.7 699 7458.2 646.5Q7404.7 594 7374.7 524.0Q7344.7 454 7344.7 372Q7344.7 290 7374.2 220.0Q7403.7 150 7457.2 98.0Q7510.7 46 7582.7 17.0Q7654.7 -12 7739.7 -12Q7824.7 -12 7896.7 17.0Q7968.7 46 8022.2 98.0Q8075.7 150 8105.2 220.0Q8134.7 290 8134.7 372Q8134.7 454 8104.7 524.0Q8074.7 594 8021.2 646.5Q7967.7 699 7895.7 728.0Q7823.7 757 7739.7 757ZM7739.7 617Q7790.7 617 7834.2 599.0Q7877.7 581 7910.7 548.5Q7943.7 516 7961.7 471.0Q7979.7 426 7979.7 372Q7979.7 318 7961.7 273.5Q7943.7 229 7910.7 196.0Q7877.7 163 7834.2 145.5Q7790.7 128 7739.7 128Q7688.7 128 7645.2 145.5Q7601.7 163 7568.7 196.0Q7535.7 229 7517.7 273.5Q7499.7 318 7499.7 372Q7499.7 426 7517.7 471.0Q7535.7 516 7568.7 548.5Q7601.7 581 7645.2 599.0Q7688.7 617 7739.7 617Z" fill="device-cmyk(100% 85% 35% 45%)"/></svg></div>
-  <p class="abs eyebrow c-k" style="left:300mm; top:15.75mm; width:108mm; text-align:right;">Velenje · Slovenija · Avstrija · Hrvaška</p>
+  <p class="abs brand c-navy" data-edit="p1-brand" style="left:222mm; top:15.4mm;">KOSISTUDIO</p>
+  <p class="abs eyebrow c-k" data-edit="p1-countries" style="left:300mm; top:15.6mm; width:108mm; text-align:right;">Slovenija · Avstrija · Hrvaška</p>
   <div class="abs rule-k" style="left:222mm; top:29mm; width:186mm;"></div>
 
-  <h1 class="abs disp c-navy p1-head" style="left:222mm; top:42mm; width:186mm; margin:0;">VAŠA ZNAMKA<span class="kp">.</span><br>V POLNI <em class="serif c-azure" style="margin-left:.06em;">svetlobi.</em></h1>
-  <p class="abs p1-sub c-k" style="left:222mm; top:93mm; width:130mm;">Fine-pitch dvLED zasloni, zaščiteni GOB posterji in nativna video produkcija na ključ — zasnovani za sejme, konference in sodobne razstavne prostore.</p>
+  <h1 class="abs disp c-navy p1-head" data-edit="p1-head" style="left:222mm; top:42mm; width:186mm; margin:0;">VAŠA ZNAMKA<span class="kp">.</span><br>V POLNI <em class="serif c-azure" style="margin-left:.06em;">svetlobi.</em></h1>
+  <p class="abs p1-sub c-k" data-edit="p1-sub" style="left:222mm; top:93mm; width:132mm;">LED stene in LED posterji za sejme in dogodke. Pripeljemo, postavimo in prižgemo, vi pa se posvetite strankam.</p>
+  <p class="abs eyebrow c-k" data-edit="p1-tag" style="left:222mm; top:126mm; width:186mm;">Najem · Postavitev · Vsebina · Podpora na lokaciji</p>
 
   <!-- screen-only overlays -->
   <svg class="uv-sim no-print" viewBox="0 0 420 297" width="420mm" height="297mm" aria-hidden="true">
     <defs>
       <linearGradient id="uvg" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <clipPath id="uvclip"><rect x="222.000" y="14.000" width="2.752" height="2.752"/><rect x="225.648" y="14.000" width="2.752" height="2.752"/><rect x="222.000" y="17.648" width="2.752" height="2.752"/><rect x="225.648" y="17.648" width="2.752" height="2.752"/><path transform="translate(222.0 14.0) scale(0.008591)" d="M1153.7 745V0H1308.7V373L1265.7 358L1563.7 0H1757.7L1462.7 356L1471.7 246L1763.7 745H1582.7L1400.7 430L1308.7 541V745Z M2298.7 757Q2214.7 757 2142.7 728.0Q2070.7 699 2017.1999999999998 646.5Q1963.7 594 1933.7 524.0Q1903.7 454 1903.7 372Q1903.7 290 1933.2 220.0Q1962.7 150 2016.1999999999998 98.0Q2069.7 46 2141.7 17.0Q2213.7 -12 2298.7 -12Q2383.7 -12 2455.7 17.0Q2527.7 46 2581.2 98.0Q2634.7 150 2664.2 220.0Q2693.7 290 2693.7 372Q2693.7 454 2663.7 524.0Q2633.7 594 2580.2 646.5Q2526.7 699 2454.7 728.0Q2382.7 757 2298.7 757ZM2298.7 617Q2349.7 617 2393.2 599.0Q2436.7 581 2469.7 548.5Q2502.7 516 2520.7 471.0Q2538.7 426 2538.7 372Q2538.7 318 2520.7 273.5Q2502.7 229 2469.7 196.0Q2436.7 163 2393.2 145.5Q2349.7 128 2298.7 128Q2247.7 128 2204.2 145.5Q2160.7 163 2127.7 196.0Q2094.7 229 2076.7 273.5Q2058.7 318 2058.7 372Q2058.7 426 2076.7 471.0Q2094.7 516 2127.7 548.5Q2160.7 581 2204.2 599.0Q2247.7 617 2298.7 617Z M3159.7 757Q3089.7 757 3028.2 731.5Q2966.7 706 2922.2 659.0Q2877.7 612 2855.7 548L2982.7 491Q3010.7 552 3060.2 587.0Q3109.7 622 3169.7 622Q3201.7 622 3224.7 612.0Q3247.7 602 3260.7 584.5Q3273.7 567 3273.7 543Q3273.7 517 3257.7 498.5Q3241.7 480 3207.7 469L3061.7 421Q2972.7 392 2927.7 338.5Q2882.7 285 2882.7 210Q2882.7 144 2915.2 94.0Q2947.7 44 3006.2 16.0Q3064.7 -12 3140.7 -12Q3207.7 -12 3264.7 11.0Q3321.7 34 3363.2 76.0Q3404.7 118 3425.7 177L3299.7 234Q3278.7 182 3236.7 152.5Q3194.7 123 3140.7 123Q3109.7 123 3085.7 133.0Q3061.7 143 3048.7 161.5Q3035.7 180 3035.7 204Q3035.7 230 3052.7 249.5Q3069.7 269 3103.7 280L3246.7 326Q3336.7 355 3381.2 407.0Q3425.7 459 3425.7 534Q3425.7 599 3391.7 649.5Q3357.7 700 3298.2 728.5Q3238.7 757 3159.7 757Z M3620.7 745V0H3775.7V745Z M4263.7 757Q4193.7 757 4132.2 731.5Q4070.7 706 4026.2 659.0Q3981.7 612 3959.7 548L4086.7 491Q4114.7 552 4164.2 587.0Q4213.7 622 4273.7 622Q4305.7 622 4328.7 612.0Q4351.7 602 4364.7 584.5Q4377.7 567 4377.7 543Q4377.7 517 4361.7 498.5Q4345.7 480 4311.7 469L4165.7 421Q4076.7 392 4031.7 338.5Q3986.7 285 3986.7 210Q3986.7 144 4019.2 94.0Q4051.7 44 4110.2 16.0Q4168.7 -12 4244.7 -12Q4311.7 -12 4368.7 11.0Q4425.7 34 4467.2 76.0Q4508.7 118 4529.7 177L4403.7 234Q4382.7 182 4340.7 152.5Q4298.7 123 4244.7 123Q4213.7 123 4189.7 133.0Q4165.7 143 4152.7 161.5Q4139.7 180 4139.7 204Q4139.7 230 4156.7 249.5Q4173.7 269 4207.7 280L4350.7 326Q4440.7 355 4485.2 407.0Q4529.7 459 4529.7 534Q4529.7 599 4495.7 649.5Q4461.7 700 4402.2 728.5Q4342.7 757 4263.7 757Z M4858.7 745V135H4669.7V0H5199.7V135H5013.7V745Z M5657.7 757Q5569.7 757 5500.7 720.0Q5431.7 683 5392.2 618.5Q5352.7 554 5352.7 472V0H5507.7V462Q5507.7 506 5527.2 541.5Q5546.7 577 5580.7 597.0Q5614.7 617 5657.7 617Q5701.7 617 5735.2 597.0Q5768.7 577 5788.2 541.5Q5807.7 506 5807.7 462V0H5962.7V472Q5962.7 554 5923.2 618.5Q5883.7 683 5814.7 720.0Q5745.7 757 5657.7 757Z M6170.7 745V0H6413.7Q6534.7 0 6623.7 48.0Q6712.7 96 6761.7 180.0Q6810.7 264 6810.7 372Q6810.7 480 6761.7 564.5Q6712.7 649 6623.7 697.0Q6534.7 745 6413.7 745ZM6325.7 610H6417.7Q6490.7 610 6543.7 580.5Q6596.7 551 6626.2 497.5Q6655.7 444 6655.7 372Q6655.7 299 6626.2 246.0Q6596.7 193 6543.7 164.0Q6490.7 135 6417.7 135H6325.7Z M6994.7 745V0H7149.7V745Z M7739.7 757Q7655.7 757 7583.7 728.0Q7511.7 699 7458.2 646.5Q7404.7 594 7374.7 524.0Q7344.7 454 7344.7 372Q7344.7 290 7374.2 220.0Q7403.7 150 7457.2 98.0Q7510.7 46 7582.7 17.0Q7654.7 -12 7739.7 -12Q7824.7 -12 7896.7 17.0Q7968.7 46 8022.2 98.0Q8075.7 150 8105.2 220.0Q8134.7 290 8134.7 372Q8134.7 454 8104.7 524.0Q8074.7 594 8021.2 646.5Q7967.7 699 7895.7 728.0Q7823.7 757 7739.7 757ZM7739.7 617Q7790.7 617 7834.2 599.0Q7877.7 581 7910.7 548.5Q7943.7 516 7961.7 471.0Q7979.7 426 7979.7 372Q7979.7 318 7961.7 273.5Q7943.7 229 7910.7 196.0Q7877.7 163 7834.2 145.5Q7790.7 128 7739.7 128Q7688.7 128 7645.2 145.5Q7601.7 163 7568.7 196.0Q7535.7 229 7517.7 273.5Q7499.7 318 7499.7 372Q7499.7 426 7517.7 471.0Q7535.7 516 7568.7 548.5Q7601.7 581 7645.2 599.0Q7688.7 617 7739.7 617Z"/><polygon points="282.63,164.31 369.55,187.44 369.55,248.05 282.63,255.13"/></clipPath>
+      <clipPath id="uvclip"><polygon points="282.63,164.31 369.55,187.44 369.55,248.05 282.63,255.13"/></clipPath>
     </defs>
     <g clip-path="url(#uvclip)">
       <rect x="0" y="0" width="420" height="297" fill="#bfe3ff" opacity=".22" class="gloss"/>
@@ -242,81 +283,144 @@ p { margin: 0; }
 </section>
 
 <!-- =====================================================================
-     SPREAD 2 · INSIDE  ·  left 0–210 mm = page 2 (editorial)  ·  right 210–420 mm = page 3 (hardware)
+     SPREAD 2 · INSIDE  ·  left 0–210 mm = page 2  ·  right 210–420 mm = page 3
      ===================================================================== -->
-<section class="spread spread-src last" data-label="SPREAD 2 · INSIDE · PAGE 2 | PAGE 3">
+<section class="spread spread-src last" data-label="NOTRANJOST · STRAN 2 | STRAN 3">
   <img class="abs fill" src="./assets/asset2_spread.png" alt="Talna LED stena in LED posterji v razstavnem prostoru"
        style="left:-3mm; top:-3mm; width:426mm; height:138mm;">
   <div class="abs bg-limestone" style="left:-3mm; top:135mm; width:426mm; height:165mm;"></div>
 
-  <!-- page 2 · editorial -->
-  <p class="abs eyebrow c-k" style="left:12mm; top:147mm; width:186mm;">Studio za vizualno prisotnost</p>
-  <h2 class="abs disp c-navy" style="left:12mm; top:153mm; width:132mm; margin:0; font-size:27pt;">Brezhibna izvedba, ki razbremeni vašo ekipo.</h2>
+  <!-- page 2 · why it pays off -->
+  <p class="abs eyebrow c-k" data-edit="p2-eyebrow" style="left:12mm; top:147mm; width:186mm;">Zakaj se splača</p>
+  <h2 class="abs disp c-navy" data-edit="p2-lead" style="left:12mm; top:153mm; width:150mm; margin:0; font-size:27pt;">Več ljudi se ustavi pri vas. Vi pa nimate dodatnega dela.</h2>
   <div class="abs p2col" style="left:12mm; top:186mm; width:58mm;">
     <span class="num c-azure">01</span>
-    <p class="item-t c-k">Zasloni brez kompromisov</p>
-    <p class="body c-k">Fine-pitch P2.6 in P2.9 LED stene zagotavljajo kristalno ostro sliko že z&nbsp;neposredne sejemske bližine (2,5–4&nbsp;m), brez vidnih spojev ali zbledelih barv pod močno sejemsko razsvetljavo. Modularni GOB LED posterji pa z&nbsp;zaščitnim slojem prenesejo dotike in prometne prehode.</p>
+    <p class="item-t c-k" data-edit="w1-t">Opazijo vas že od daleč</p>
+    <p class="body c-k" data-edit="w1-d">Svetel LED zaslon je prva stvar, ki jo obiskovalec opazi v hali. Slika ostane ostra tudi od blizu (2,5–4&nbsp;m) in ne zbledi pod močnimi lučmi sejma.</p>
   </div>
   <div class="abs p2col" style="left:76mm; top:186mm; width:58mm;">
     <span class="num c-azure">02</span>
-    <p class="item-t c-k">Vsebina na nativno ločljivost</p>
-    <p class="body c-k">Večina zaslonov na dogodkih ne doseže svojega učinka zaradi neprilagojenih vsebin, ne zaradi strojne opreme. Vaše logotipe, produktne videe in 3D-animacije pripravimo v&nbsp;natančni nativni ločljivosti stene — brez raztezanja in brez črnih robov.</p>
+    <p class="item-t c-k" data-edit="w2-t">Vsebino pripravimo mi</p>
+    <p class="body c-k" data-edit="w2-d">Pošljete logotip, fotografije ali video. Pripravimo jih točno na velikost zaslona, da nič ni raztegnjeno ali odrezano. Oblikovalca ne potrebujete.</p>
   </div>
   <div class="abs p2col" style="left:140mm; top:186mm; width:58mm;">
     <span class="num c-azure">03</span>
-    <p class="item-t c-k">Talna postavitev brez rigginga</p>
-    <p class="body c-k">Lastna talna konstrukcija (rear-ladder truss) stoji popolnoma samostojno v&nbsp;vašem razstavnem prostoru. To pomeni 0&nbsp;€ stroškov za stropno obešanje, brez statičnih izračunov za stropne točke in brez čakanja na sejemske ekipe za delo na višini.</p>
+    <p class="item-t c-k" data-edit="w3-t">Brez stroškov obešanja</p>
+    <p class="body c-k" data-edit="w3-d">Zaslon stoji na lastnem talnem stojalu. Ne plačate stropnega obešanja, ne čakate sejemskih monterjev in ne potrebujete statičnih izračunov.</p>
   </div>
-
   <div class="abs rule-k" style="left:12mm; top:276mm; width:186mm;"></div>
-  <p class="abs eyebrow c-k" style="left:12mm; top:278.6mm; width:120mm;">KOSISTUDIO · Velenje</p>
+  <p class="abs eyebrow c-k" data-edit="p2-folio" style="left:12mm; top:278.6mm; width:120mm;">KOSISTUDIO</p>
   <p class="abs eyebrow c-k tnum" style="left:150mm; top:278.6mm; width:48mm; text-align:right;">02</p>
 
-  <!-- page 3 · navy hardware card -->
+  <!-- page 3 · what you can rent -->
   <div class="abs bg-navy card" style="left:220mm; top:150mm; width:188mm; height:135mm;">
     <img class="abs fill" src="./assets/asset4_navy_bg.png" alt="" style="left:0; top:0; width:188mm; height:135mm; opacity:0.35;">
-    <p class="abs eyebrow c-sky" style="left:9mm; top:10.6mm; width:100mm;">Modularna flota &amp; tehnični standard</p>
-    <p class="abs pill bg-coral c-white mono-rev" style="right:9mm; top:8.6mm; margin:0; line-height:1.2;">24-urni vizualni predogled</p>
-    <h2 class="abs disp c-white" style="left:9mm; top:18mm; width:150mm; margin:0; font-size:17pt; line-height:1.08;">Preverjena arhitektura za dogodke brez tveganja.</h2>
+    <p class="abs eyebrow c-sky" data-edit="p3-eyebrow" style="left:9mm; top:10.6mm; width:100mm;">Kaj lahko najamete</p>
+    <p class="abs pill bg-coral c-white mono-rev" data-edit="p3-badge" style="right:9mm; top:8.6mm; margin:0; line-height:1.2;">Predogled v 24 urah</p>
+    <h2 class="abs disp c-white" data-edit="p3-head" style="left:9mm; top:18mm; width:150mm; margin:0; font-size:17pt; line-height:1.08;">Izberite velikost, ki ustreza vaši stojnici.</h2>
     <div class="abs tnum" style="left:9mm; top:36mm; width:170mm;">
       <div class="rule-ice"></div>
-      <div class="spec"><p class="k c-white">10 m² Talna LED stena</p><p class="v rev c-ice">4,0 × 2,5 m (16:10)<br>P2.6 (1536 × 960 px) / P2.9 (1344 × 840 px)<br>NovaStar VX400</p></div>
+      <div class="spec"><p class="k c-white" data-edit="r1-k">LED stena 4 × 2,5 m</p><p class="v rev c-ice" data-edit="r1-v">Za stojnice od približno 20 m². Ostra slika tudi od blizu, logotip in video sta vidna čez celo halo.</p></div>
       <div class="rule-ice"></div>
-      <div class="spec"><p class="k c-white">20 m² Glavni oder</p><p class="v rev c-ice">8,0 × 2,5 m (3072 × 960 px)<br>ali 5,0 × 4,0 m (1920 × 1536 px)<br>NovaStar VX600</p></div>
+      <div class="spec"><p class="k c-white" data-edit="r2-k">LED stena 8 × 2,5 m</p><p class="v rev c-ice" data-edit="r2-v">Za večje razstavne prostore, predstavitve izdelkov in odre. Možna je tudi postavitev 5 × 4 m.</p></div>
       <div class="rule-ice"></div>
-      <div class="spec"><p class="k c-white">GOB LED posterji (1×–6×)</p><p class="v rev c-ice">640 × 1920 mm<br>HDMI-kaskada 3× (1,92 × 1,92 m)<br>ali 6× (3,84 × 1,92 m)</p></div>
+      <div class="spec"><p class="k c-white" data-edit="r3-k">LED posterji, 1–6 kosov</p><p class="v rev c-ice" data-edit="r3-v">Postavite jih ob vhod ali hodnik ali jih povežete v eno veliko sliko do 3,84 × 1,92 m.</p></div>
       <div class="rule-ice"></div>
     </div>
-    <p class="abs mono-rev c-sky tnum" style="left:9mm; top:97mm; width:170mm;"><span class="nw">Nationstar gold-wire LED</span> · <span class="nw">≥3840&nbsp;Hz</span> <span class="nw">(brez utripanja pred kamerami)</span> · <span class="nw">14–16 bit</span> · <span class="nw">Mean Well / G-Energy</span> · <span class="nw">5&nbsp;% rezervnih modulov</span> <span class="nw">iz iste serije na lokaciji</span> · <span class="nw">CE (EMC/LVD) &amp; RoHS</span></p>
-    <p class="abs rev c-white" style="left:9mm; top:117mm; width:160mm;"><span class="serif c-sky" style="font-size:12pt;">Za sejemske izvajalce in event agencije:</span> diskretna white-label izvedba v&nbsp;neoznačenih delovnih oblačilih.</p>
+    <p class="abs mono-rev c-sky tnum" data-edit="p3-trust" style="left:9mm; top:94mm; width:170mm;"><span class="nw">Brez utripanja na kamerah in telefonih</span> · <span class="nw">Rezervni deli vedno na lokaciji</span> · <span class="nw">CE in RoHS</span></p>
+    <p class="abs rev c-white" data-edit="p3-agency" style="left:9mm; top:110mm; width:165mm;"><span class="serif c-sky" style="font-size:12pt; margin-right:.35em;">Ste izvajalec ali agencija?</span>Postavimo brez naših oznak, vaša stranka vidi samo vas.</p>
   </div>
 
   <div class="guide g-trim"></div><div class="guide g-bleed"></div><div class="guide g-safe l"></div><div class="guide g-safe r"></div><div class="guide g-fold"></div><div class="guide g-gutter"></div>
 </section>
 
-<div id="reading" class="no-print" aria-label="Folded A4 reading order"></div>
+<div id="reading" class="no-print" aria-label="Strani A4 po vrsti"></div>
+</div>
+
+<!-- ============== 3D PREVIEW (screen only) ============== -->
+<div id="v3d" class="no-print" role="dialog" aria-modal="true" aria-label="3D predogled zložene brošure" hidden>
+  <div class="v3-scene" id="v3scene">
+    <div class="v3-floor"></div>
+    <div class="v3-rig" id="v3rig">
+      <div class="leaf R" id="leafR"><div class="face out"></div><div class="face in"></div></div>
+      <div class="leaf L" id="leafL"><div class="face out"></div><div class="face in"></div></div>
+    </div>
+  </div>
+  <div class="v3-bar">
+    <button type="button" data-p="front">Naslovnica</button>
+    <button type="button" data-p="back">Zadnja stran</button>
+    <button type="button" data-p="open">Odprta</button>
+    <button type="button" data-p="outside">Zunanjost</button>
+    <button type="button" id="v3play">Prepogni</button>
+    <label>Prepogib <input type="range" id="v3fold" min="0" max="100" value="100"></label>
+    <button type="button" id="v3close">Zapri</button>
+  </div>
+  <p class="v3-hint">Povlecite za vrtenje, kolešček za povečavo, Esc za zapiranje.</p>
 </div>
 
 <script>
-/* Screen review only. WeasyPrint and Prince do not run this; print output is pure HTML/CSS. */
+/* Screen review and text editing only. WeasyPrint and Prince do not run this; print output is pure HTML/CSS. */
 (function () {
-  var root = document.documentElement, desk = document.querySelector('.desk');
+  var root = document.documentElement, desk = document.querySelector('.desk'), note = document.getElementById('tnote');
   var z = 0.5;
   function fit() { var w = window.innerWidth - 80; z = Math.max(0.2, Math.min(1.2, w / (426 * 96 / 25.4 + 20))); desk.style.setProperty('--z', z.toFixed(3)); }
+  function say(t) { note.textContent = t || ''; }
+
+  /* ---------- text editing ---------- */
+  var KEY = 'kosistudio-edits-v2', eds = Array.prototype.slice.call(document.querySelectorAll('.spread-src [data-edit]'));
+  var saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  eds.forEach(function (e) { if (saved[e.dataset.edit] != null) e.innerHTML = saved[e.dataset.edit]; });
+  var st = 0;
+  function store() { clearTimeout(st); st = setTimeout(function () { var m = {}; eds.forEach(function (e) { m[e.dataset.edit] = e.innerHTML; }); try { localStorage.setItem(KEY, JSON.stringify(m)); say('Shranjeno v tem brskalniku'); } catch (e) { say('Shranjevanje v brskalnik ni mogoče, uporabite Shrani HTML'); } readingStale = true; }, 400); }
+  eds.forEach(function (e) {
+    e.addEventListener('input', store);
+    e.addEventListener('paste', function (ev) { ev.preventDefault(); var tx = (ev.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, tx); });
+    e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); document.execCommand('insertLineBreak'); } });
+  });
+  document.getElementById('editBtn').addEventListener('click', function () {
+    var on = root.classList.toggle('editing'); this.setAttribute('aria-pressed', on ? 'true' : 'false');
+    eds.forEach(function (e) { if (on) e.setAttribute('contenteditable', 'true'); else e.removeAttribute('contenteditable'); });
+    say(on ? 'Kliknite besedilo in pišite. Za tisk: Shrani HTML, nato zaženite build.' : '');
+    if (on && eds[0]) eds[0].focus();
+  });
+  document.getElementById('saveBtn').addEventListener('click', function () {
+    var d = root.cloneNode(true);
+    ['editing', 'view-reading', 'show-guides', 'show-gutter', 'show-uv'].forEach(function (c) { d.classList.remove(c); });
+    if (!d.getAttribute('class')) d.removeAttribute('class');
+    d.querySelectorAll('[contenteditable]').forEach(function (n) { n.removeAttribute('contenteditable'); });
+    d.querySelectorAll('[aria-pressed="true"]').forEach(function (n) { n.setAttribute('aria-pressed', 'false'); });
+    var r = d.querySelector('#reading'); if (r) r.innerHTML = '';
+    d.querySelectorAll('.leaf .face').forEach(function (n) { n.innerHTML = ''; });
+    var v = d.querySelector('#v3d'); if (v) v.setAttribute('hidden', '');
+    var dk = d.querySelector('.desk'); if (dk) dk.removeAttribute('style');
+    var t = d.querySelector('#tnote'); if (t) t.textContent = '';
+    var blob = new Blob(['<!DOCTYPE html>\n' + d.outerHTML], { type: 'text/html' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'brochure.html'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    say('brochure.html prenesen. Zamenjajte ga v public/ in zaženite build.');
+  });
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    if (!window.confirm('Ponastavim vse spremembe besedila v tem brskalniku?')) return;
+    try { localStorage.removeItem(KEY); } catch (e) {} location.reload();
+  });
+
+  /* ---------- reading order ---------- */
+  var readingStale = true;
+  function pageClone(src, off) {
+    var c = src.cloneNode(true); c.classList.remove('spread-src'); c.style.left = (-off) + 'mm';
+    c.querySelectorAll('.guide, .uv-sim').forEach(function (n) { n.remove(); });
+    c.querySelectorAll('[contenteditable]').forEach(function (n) { n.removeAttribute('contenteditable'); });
+    c.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+    return c;
+  }
   function buildReading() {
-    var box = document.getElementById('reading'); if (box.childElementCount) return;
+    var box = document.getElementById('reading'); if (!readingStale) return; box.innerHTML = ''; readingStale = false;
     var s = document.querySelectorAll('.spread-src');
-    [[s[0], 210, 'PAGE 1 · FRONT COVER'], [s[1], 0, 'PAGE 2 · INSIDE LEFT'], [s[1], 210, 'PAGE 3 · INSIDE RIGHT'], [s[0], 0, 'PAGE 4 · BACK COVER']].forEach(function (p) {
+    [[s[0], 210, 'STRAN 1 · NASLOVNICA'], [s[1], 0, 'STRAN 2 · NOTRANJOST LEVO'], [s[1], 210, 'STRAN 3 · NOTRANJOST DESNO'], [s[0], 0, 'STRAN 4 · ZADNJA STRAN']].forEach(function (p) {
       var wrap = document.createElement('div'); wrap.className = 'rwrap';
       var lab = document.createElement('div'); lab.className = 'rlabel'; lab.textContent = p[2];
-      var pg = document.createElement('div'); pg.className = 'rpage';
-      var c = p[0].cloneNode(true); c.classList.remove('spread-src'); c.style.left = (-p[1]) + 'mm';
-      var sfx = '-r' + box.childElementCount;
-      c.querySelectorAll('[id]').forEach(function (n) { n.id = n.id + sfx; });
-      c.querySelectorAll('[clip-path],[fill^="url("]').forEach(function (n) {
-        ['clip-path', 'fill'].forEach(function (a) { var v = n.getAttribute(a); if (v && v.indexOf('url(#') === 0) n.setAttribute(a, v.replace(')', sfx + ')')); });
-      });
-      pg.appendChild(c); wrap.appendChild(lab); wrap.appendChild(pg); box.appendChild(wrap);
+      var pg = document.createElement('div'); pg.className = 'rpage'; pg.appendChild(pageClone(p[0], p[1]));
+      wrap.appendChild(lab); wrap.appendChild(pg); box.appendChild(wrap);
     });
   }
   document.querySelectorAll('[data-toggle]').forEach(function (b) {
@@ -328,7 +432,51 @@ p { margin: 0; }
   document.querySelectorAll('[data-zoom]').forEach(function (b) {
     b.addEventListener('click', function () { var v = b.getAttribute('data-zoom'); if (v === 'fit') return fit(); z = Math.max(0.15, Math.min(2, z * (v === '+' ? 1.2 : 1 / 1.2))); desk.style.setProperty('--z', z.toFixed(3)); });
   });
-  window.addEventListener('resize', fit); fit();
+
+  /* ---------- 3D preview: real page DOM on a folding A4 leaf pair ---------- */
+  var V = document.getElementById('v3d'), scene = document.getElementById('v3scene'), rig = document.getElementById('v3rig');
+  var L = document.getElementById('leafL'), R = document.getElementById('leafR'), foldIn = document.getElementById('v3fold');
+  var s3 = { yaw: 18, pitch: -10, fold: 1, zoom: 1 }, tw = 0, lastFocus = null;
+  function fill3d() {
+    var s = document.querySelectorAll('.spread-src');
+    /* outside spread: left half = page 4, right half = page 1; inside: left = page 2, right = page 3.
+       Right leaf: outside = page 1, inside = page 2. Left leaf: outside = page 4, inside = page 3. */
+    [[R, '.out', s[0], 210], [R, '.in', s[1], 0], [L, '.out', s[0], 0], [L, '.in', s[1], 210]].forEach(function (f) {
+      var face = f[0].querySelector(f[1]); face.innerHTML = '<div class="shade"></div>'; face.insertBefore(pageClone(f[2], f[3]), face.firstChild);
+    });
+  }
+  function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function pose() {
+    var e = ease(s3.fold), W = scene.clientWidth, H = scene.clientHeight, px = 96 / 25.4;
+    var sc = Math.min(W * .86 / ((210 + 210 * (1 - e)) * px), H * .8 / (297 * px)) * s3.zoom;
+    L.style.transform = 'rotateY(' + (-180 * e) + 'deg) translateZ(' + (0.8 * e) + 'px)';
+    rig.style.transform = 'translate(-50%,-50%) scale(' + sc.toFixed(4) + ') rotateX(' + s3.pitch + 'deg) rotateY(' + s3.yaw + 'deg) translateX(' + (-105 * e) + 'mm)';
+    var shade = function (leaf, a) { leaf.querySelectorAll('.shade').forEach(function (n) { n.style.opacity = (.32 * (1 - Math.abs(Math.cos(a * Math.PI / 180)))).toFixed(3); }); };
+    shade(R, s3.yaw); shade(L, s3.yaw - 180 * e);
+    foldIn.value = Math.round(s3.fold * 100);
+  }
+  function tween(to) {
+    cancelAnimationFrame(tw); var fr = { yaw: s3.yaw, pitch: s3.pitch, fold: s3.fold }, t0 = performance.now();
+    var d = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1100, dy = ((to.yaw - fr.yaw) % 360 + 540) % 360 - 180;
+    (function step(t) { var p = Math.min(1, (t - t0) / d), k = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      s3.yaw = fr.yaw + dy * k; s3.pitch = fr.pitch + (to.pitch - fr.pitch) * k; s3.fold = fr.fold + (to.fold - fr.fold) * k; pose(); if (p < 1) tw = requestAnimationFrame(step); })(t0);
+  }
+  var PRE = { front: { yaw: 18, pitch: -10, fold: 1 }, back: { yaw: 198, pitch: -10, fold: 1 }, open: { yaw: 186, pitch: -8, fold: 0 }, outside: { yaw: 6, pitch: -8, fold: 0 } };
+  function open3d() { lastFocus = document.activeElement; fill3d(); V.hidden = false; root.classList.add('v3-open'); s3 = { yaw: 18, pitch: -10, fold: 1, zoom: 1 }; pose(); document.getElementById('v3close').focus(); }
+  function close3d() { V.hidden = true; root.classList.remove('v3-open'); L.querySelectorAll('.face').forEach(function (f) { f.innerHTML = ''; }); R.querySelectorAll('.face').forEach(function (f) { f.innerHTML = ''; }); if (lastFocus) lastFocus.focus(); }
+  document.getElementById('open3d').addEventListener('click', open3d);
+  document.getElementById('v3close').addEventListener('click', close3d);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !V.hidden) close3d(); });
+  V.querySelectorAll('[data-p]').forEach(function (b) { b.addEventListener('click', function () { tween(PRE[b.dataset.p]); }); });
+  document.getElementById('v3play').addEventListener('click', function () { tween({ yaw: 186, pitch: -8, fold: 0 }); setTimeout(function () { tween(PRE.front); }, 1500); });
+  foldIn.addEventListener('input', function () { s3.fold = foldIn.value / 100; pose(); });
+  var drag = null;
+  scene.addEventListener('pointerdown', function (e) { e.preventDefault(); drag = { x: e.clientX, y: e.clientY, yaw: s3.yaw, pitch: s3.pitch }; scene.setPointerCapture(e.pointerId); cancelAnimationFrame(tw); });
+  scene.addEventListener('pointermove', function (e) { if (!drag) return; s3.yaw = drag.yaw + (e.clientX - drag.x) * .45; s3.pitch = Math.max(-70, Math.min(70, drag.pitch - (e.clientY - drag.y) * .3)); pose(); });
+  scene.addEventListener('pointerup', function () { drag = null; }); scene.addEventListener('pointercancel', function () { drag = null; });
+  scene.addEventListener('wheel', function (e) { e.preventDefault(); s3.zoom = Math.max(.5, Math.min(3, s3.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); pose(); }, { passive: false });
+  scene.addEventListener('dblclick', function () { tween(PRE.front); });
+  window.addEventListener('resize', function () { fit(); if (!V.hidden) pose(); }); fit();
 })();
 </script>
 </body>
